@@ -13,6 +13,7 @@ harbor-mcp = "harbor_mcp.server:main"
 harbor-pipeline = "harbor_mcp.pipeline.cli:main"
 harbor-agent = "harbor_mcp.agent.cli:main"
 harbor-evals = "harbor_mcp.evals.cli:main"
+harbor-demo = "harbor_mcp.agent.demo:main"
 
 [tool.uv]
 # The agent and its LangGraph/LangChain dependencies are installed by default for development and CI.

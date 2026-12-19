@@ -205,3 +205,23 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - Nick made the GHCR package public after reading the scan. Anonymous check: token request without credentials, then
   `GET /v2/nickbroyzer/harbor-mcp/manifests/a4bebd4...` → `HTTP 200`.
 - Pushing the `deploy-azure` job (Azure login by OIDC, `terraform apply`, live smoke test). Result [UNKNOWN] until the CI run.
+
+## 2026-12-19 · Session 5 · Step 4 done: live on Azure Container Apps
+
+- CI run 50452620132 on `a3f922c`: `test` ✓, `helm-kind` ✓, `image` ✓ (incl. secret scan), `deploy` (AWS) ✓,
+  `deploy-azure` ✓ (4m50s). Azure log: `Apply complete! Resources: 4 added, 0 changed, 0 destroyed.` (Log Analytics workspace,
+  Container Apps environment, Container App, token secret in Key Vault); Azure login by OIDC, no client secret.
+  In-CI smoke test: healthz `{"status":"ok"}`, no token → `HTTP 401`, `tools/list` with token, `get_order SO-50004` total 2758;
+  container log showed the audit line `"client_id": "harbor-ops-client", "event": "tool_call", "outcome": "ok", "tool": "get_order"`.
+- Live URL: `https://harbor-supply-mcp.purplesky-35d69489.eastus2.azurecontainerapps.io/mcp`. Checked from the Mac with the token
+  read from Key Vault (never printed; length 48): `/healthz` → `{"status":"ok"}` HTTP 200; POST `/mcp` without token → HTTP 401;
+  `tools/list` → `['get_order', 'list_orders', 'check_inventory', 'list_support_tickets', 'create_support_ticket']`;
+  `check_inventory HS-LAMP-LED` → `on_hand 17, reorder_point 25, below_reorder_point true, backordered_qty 12`.
+- Scale to zero, measured: replicas 1 right after use, still 1 after ~7 min, `0` after ~11 min (cooldown 300 s). The next request
+  returned HTTP 200 after a **26.9 s cold start**; the following one took 0.43 s. Clients with short timeouts will fail on the first call.
+- Added role `Key Vault Secrets User` for Nick's sign-in in the bootstrap stack (Owner alone cannot read vault secrets):
+  `Apply complete! Resources: 1 added`. Everything else in bootstrap unchanged.
+- Cost: no Azure Container Registry or fixed-fee resource. Container Apps within the free grant when idle; actual Azure bill
+  [UNKNOWN] until Cost Management shows it ($1 budget alert exists). Not tested: Container Apps free-grant accounting; a durable
+  store (in-memory by design, D21); the image scan does not inspect compiled binaries.
+- Stopped after step 4 as instructed. Next: step 5 (data pipeline) in a new thread.

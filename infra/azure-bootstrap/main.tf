@@ -162,3 +162,10 @@ resource "azurerm_role_assignment" "deploy_vault" {
 
 # ---- Cost guard ------------------------------------------------------------
 # Nick already has a $1 monthly budget alert on the subscription, so none is created here.
+
+# Nick's own sign-in can read the token to try the live endpoint by hand (Owner alone has no vault data access).
+resource "azurerm_role_assignment" "me_vault" {
+  scope                = azurerm_key_vault.app.id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = data.azurerm_client_config.current.object_id
+}

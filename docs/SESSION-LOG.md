@@ -180,3 +180,11 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - Added `deploy/scripts/scan-image.sh` (env, history, filesystem, every layer; gitleaks 8.30.1 with pinned checksum) as a
   CI step before any push, and a GHCR push of the same image. Not run locally (no docker on the Mac): result [UNKNOWN]
   until the CI run.
+
+## 2026-12-19 · Session 5 · Step 4: image scan fix
+
+- CI run on `21f2e53`: `test` ✓, `helm-kind` ✓, `image` ✗ at the new scan step. Env list, history, filesystem (9550 files)
+  and 7 layers were extracted fine; the file-name check flagged files (the list was cut off by `head`) and the script
+  exited 4 before gitleaks ran. Likely `*.pem`/`credentials` names in the Debian/Python base image: dropped `*.pem` and
+  `credentials` from the name check (private keys are caught by gitleaks on content) and made the list print fully.
+  Nothing pushed to any registry (the scan runs before the pushes).

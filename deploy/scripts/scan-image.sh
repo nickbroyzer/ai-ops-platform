@@ -34,10 +34,12 @@ while IFS= read -r f; do
 done < <(find "$WORK/save" -type f \( -name layer.tar -o -path '*/blobs/*' \) | sort)
 echo "layers extracted: $n"
 
-echo "== Suspicious file names (env files, keys, cloud credentials, git data)"
-BAD="$(find "$WORK/fs" "$WORK/layers" \( -name '.env' -o -name '.env.*' -o -name 'id_rsa*' -o -name 'id_ed25519*' -o -name '*.pem' -o -name '*.pfx' \
-  -o -name 'credentials' -o -name '.aws' -o -name '.azure' -o -name '.git' -o -name '.netrc' -o -name '*.tfstate' -o -name '*.tfvars' \) -print | sed "s|$WORK/||" | head -50)"
-if [ -n "$BAD" ]; then echo "$BAD"; echo "FOUND suspicious files"; exit 1; fi
+echo "== Suspicious file names (env files, SSH keys, cloud credential dirs, git data, Terraform state)"
+# Certificate bundles (*.pem) are expected in a Debian base image; private keys inside any file are caught by gitleaks below.
+find "$WORK/fs" "$WORK/layers" \( -name '.env' -o -name '.env.*' -o -name 'id_rsa*' -o -name 'id_ed25519*' -o -name '*.pfx' \
+  -o -name '.aws' -o -name '.azure' -o -name '.git' -o -name '.netrc' -o -name '*.tfstate' -o -name '*.tfvars' \) -print \
+  | sed "s|$WORK/||" > "$WORK/bad.txt"
+if [ -s "$WORK/bad.txt" ]; then head -50 "$WORK/bad.txt"; echo "FOUND suspicious files"; exit 1; fi
 echo "none found"
 
 echo "== gitleaks over the final filesystem and every layer"

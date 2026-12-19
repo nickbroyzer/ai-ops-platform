@@ -301,3 +301,5 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
     usage page shows it.
 - Not tested: prompt injection through tool output, other models, repeat-run variance (one run only), Sonnet vs Haiku comparison.
 - Stopped after step 6 as instructed. Next: step 7 (Security) in a new thread.
+- Final CI run 50457835751 on `7debbfc`: `test` ✓ (`209 passed in 23.38s`; mocked evals 29/29 on all three scores), `helm-kind` ✓, `image` ✓,
+  `deploy` (AWS) ✓, `deploy-azure` ✓.

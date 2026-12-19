@@ -51,7 +51,7 @@ Rotate the read token with `read_token_version`. `deploy/scripts/scope-check.sh`
 | `azure/` | GitHub Actions on every push to `main`, through OIDC | Log Analytics workspace, Container Apps environment (Consumption), the Container App (scale to zero), the token secret in Key Vault |
 
 ```bash
-az login --tenant Broyzergmail.onmicrosoft.com
+az login --tenant <your-tenant>.onmicrosoft.com
 cd infra/azure-bootstrap
 terraform init            # first run with a local state, backend block commented out
 terraform apply

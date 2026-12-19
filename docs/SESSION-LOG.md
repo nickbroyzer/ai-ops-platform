@@ -413,4 +413,13 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   (gate unchanged: `--only-fixed --fail-on high`), `IMAGE SCAN PASSED` (secrets), adapter binary exit code outside Lambda `1` (it starts; 126/127 would fail), container smoke test ✓.
   **Before / after, same Grype 0.124.0 and same database day:** total 196 -> 9; High+Critical 63 -> 0 (before: 0 of the 63 fixable; after: 0 present, and the gate had caught 10 fixable ones on the first Alpine try, which `apk upgrade` cleared).
   Live AWS (Lambda + adapter on Alpine) and Azure not checked yet: [UNKNOWN] until the deploy from main.
+- **Main CI run 50464605114 on `cf7aa61`: `success`** (`test` ✓, `image` ✓, `helm-kind` ✓, `deploy` AWS ✓, `deploy-azure` ✓).
+- **Live checks from the Mac after the deploy** (tokens read from SSM / Key Vault into shell variables, 48 characters each, never printed):
+  - AWS Lambda `harbor-supply-mcp` image tag = `cf7aa61` (the Alpine build, running through the Lambda Web Adapter): `/healthz` -> `{"status":"ok"}` HTTP 200; `scope-check.sh`:
+    no token and made-up token -> HTTP 401; read token `get_order SO-50004` total 2758; read token `create_support_ticket` -> "Permission denied: this token is read-only", ticket count unchanged;
+    write token create -> ok (`created:false`, idempotent rerun). `SCOPE CHECK PASSED`.
+  - Azure Container App image tag = `cf7aa61`: `/healthz` HTTP 200; same script, `SCOPE CHECK PASSED`.
+- Same scan run locally on the deployed image `ghcr.io/nickbroyzer/harbor-mcp:cf7aa61...` (Grype 0.124.0): **9 findings (Medium 6, Low 2, Negligible 1), High+Critical 0, base alpine 3.25.1**; matches the CI log.
+- Not tested / limits: a Lambda cold start was not timed on Alpine vs Debian; only the scan and functional checks above. The 9 remaining findings are Medium and below (Python 3.14.11 CVEs listed as fixed in 3.15/3.16, busybox) and are not gated.
+- Part 2 (live golden-set regression on Sonnet 5.5): waiting for Nick's OK on the cost.
 

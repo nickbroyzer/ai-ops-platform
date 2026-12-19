@@ -489,3 +489,4 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - `docs/SESSION-LOG.md` lines 468 and 472: two wordings were replaced by "an unrelated statistic" and "unrelated keywords". Nothing else changed in those lines.
 - Actions run 50469687686: when I checked, it was already gone (`gh run view` and the API both returned 404, and it is not in `gh run list -L 200`), so I ran no delete and deleted no other run. The two log lines that linked to it now say it was deleted because its commit was retitled and no longer exists.
 - Cost this step: $0.
+- CI run [50471917592](https://github.com/nickbroyzer/ai-ops-platform/actions/runs/50471917592) on the wording-fix commit: conclusion `success`; jobs test, image, helm-kind, deploy, deploy-azure all `success`. This log-only commit has its own run, not recorded here.

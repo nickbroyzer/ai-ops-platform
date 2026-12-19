@@ -79,3 +79,9 @@ smoke-test the container, then push to ECR, `terraform apply`, seed the data and
 ## D15. Terraform state in S3 with native locking (2026-12-18)
 Versioned, encrypted, private bucket; `use_lockfile = true` (no DynamoDB lock table). The bootstrap stack's
 own state is migrated into the same bucket under `bootstrap/` after its first apply.
+
+## D16. OIDC trust uses GitHub's immutable-ID subject (2026-12-19)
+The repo's OIDC `sub` is `repo:<owner>@<owner id>/<repo>@<repo id>:ref:refs/heads/main` (`use_immutable_subject`).
+The deploy role's trust matches that exact string, so a renamed, deleted or re-created repo with the same name
+cannot assume the role. If the repo is ever re-created, read the new prefix with
+`gh api repos/<owner>/<repo>/actions/oidc/customization/sub` and update `github_sub_prefix`.

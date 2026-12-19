@@ -88,3 +88,12 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   Nothing from `infra/aws` exists yet.
 - Docker is not installed on the Mac; CI builds the image.
 - Repo stays private. Local `.git/hooks/pre-push` runs gitleaks before every push.
+
+## 2026-12-19 · Session 3 · Step 2 continued: OIDC trust fix
+
+- New thread for step 2 (rule: one fresh thread per build step). Read the brief, BUILD-PLAN, DECISIONS and this log.
+- `infra/bootstrap`: deploy role trust now matches GitHub's immutable-ID subject through a new
+  `github_sub_prefix` variable (`repo:nickbroyzer@260501289/ai-ops-platform@1502848247`); the unused
+  `github_repo` variable was removed. Plan → `Plan: 0 to add, 1 to change, 0 to destroy`; applied.
+  `aws iam get-role` now shows `sub` = `repo:nickbroyzer@260501289/ai-ops-platform@1502848247:ref:refs/heads/main`.
+- No app code changed, so no local tests were run for this commit. Pushing re-runs the workflow.

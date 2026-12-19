@@ -3,10 +3,14 @@ variable "region" {
   default = "us-east-2"
 }
 
-variable "github_repo" {
-  description = "owner/name of the repository whose main-branch workflows may deploy"
+variable "github_sub_prefix" {
+  description = <<-EOT
+    Prefix of the OIDC token's sub claim for this repo. GitHub sends the immutable-ID form
+    (repo:<owner>@<owner id>/<repo>@<repo id>), so a renamed or re-created repo cannot take over the role.
+    Check with: gh api repos/<owner>/<repo>/actions/oidc/customization/sub
+  EOT
   type        = string
-  default     = "nickbroyzer/ai-ops-platform"
+  default     = "repo:nickbroyzer@260501289/ai-ops-platform@1502848247"
 }
 
 variable "budget_email" {

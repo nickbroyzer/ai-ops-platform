@@ -425,3 +425,12 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - Found while preparing part 2: `--max-cost` was only enforced by the injection runner; the golden-set runner ignored it, so the $0.50 cap would have been a promise, not a limit. Added `run_all_capped`
   (stops before the next case once computed spend reaches the cap; report records `stopped_early_on_cost_cap`; cost printed) and a test (`tests/test_evals.py`: `12 passed`). Mocked golden set after the change: 29/29.
 
+## 2026-12-19 · Session 10 · Step 7 cleanup part 2: live golden set after hardening (recorded from the step 7 thread's run)
+
+- **I did not run this live in this thread.** Nick decided (project chat, 08:35 UTC) to record the run the finished step 7 thread already made, after his "go" there, and not to rerun. The coordinator relayed that.
+- Source: `out/golden-live.json` on the Mac (not committed; `out/` is ignored), written at 00:34 local. I read the file and quote its own values: mode `live`, model `claude-sonnet-5-5`, `stopped_early_on_cost_cap: false`,
+  29 cases; tool choice **29/29**, answer correctness **29/29**, write safety **29/29**, all three **29/29** (read 14/14, refusal 3/3, unknown 7/7, write 5/5); tokens 96,637 in / 5,370 out.
+  Computed cost at $2 / $10 per million: 96,637 x 2 + 5,370 x 10 = **$0.247**, under the $0.50 cap. Actual bill: [UNKNOWN] until the Anthropic usage page shows it.
+- This is against the hardened agent (credential guard, intent and provenance checks, caps) with the scoring rules unchanged since `7debbfc`. It answers the open item from the step 7 log ("golden set not re-run live after hardening").
+- What I could not check: that this file was produced by the current `main` code (it predates my cost-cap change, which does not touch scoring or the agent), the exact command and commit used, and whether the key came from Doppler as instructed. Those come from the other thread's report, not from anything I verified. One run, one model; variance not measured.
+

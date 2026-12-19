@@ -24,3 +24,24 @@ Every commit adds an entry. Results are quoted from real runs; anything not chec
 - Added a local `.git/hooks/pre-push` hook that runs gitleaks and blocks the push on any finding
   (hooks are not committed; re-create it on a new clone).
 - Pushed `main`.
+
+## 2026-12-18 · Session 2 · Step 2: Docker + AWS + GitHub Actions (part 1)
+
+- Synced to the rewritten `origin/main` (commits now use Nick's GitHub no-reply email).
+- Cost check sent to Nick; he OK'd it (expected $0 on the AWS Free plan; private-repo Actions within 2,000 free minutes).
+- CLI access: IAM user `nick-admin` (created by Nick, passkey MFA, no access keys) + `aws login`
+  (short-term credentials). First attempt signed in as root because the browser was on root; those
+  credentials were discarded unused (`aws logout`). Second attempt: `aws sts get-caller-identity` →
+  `arn:aws:iam::392824859896:user/nick-admin`.
+- Installed AWS CLI 2.44.5 and Terraform 1.17.3 (Homebrew).
+- Store refactor: business rules in `HarborStore`, data access through a memory or DynamoDB backend.
+  All store, tool and HTTP tests now run on both backends (DynamoDB via moto in-process).
+  Added SSM token loading and backend selection by env.
+- Tests: `uv run pytest -q` → `51 passed in 4.63s`.
+- Added `Dockerfile` (python:3.14-slim, uv 0.14.0, Lambda Web Adapter 1.1.0, non-root). Not built locally:
+  Docker is not installed on the Mac; CI builds and smoke-tests it.
+- Terraform `infra/bootstrap` applied from the Mac: `Apply complete! Resources: 11 added` (state bucket,
+  ECR `harbor-mcp`, GitHub OIDC provider, deploy role, $1 monthly budget alert with actual and forecast
+  emails). State migrated to `s3://harbor-supply-tfstate-392824859896/bootstrap/`; re-plan → `No changes`.
+- Terraform `infra/aws` and `.github/workflows/ci-deploy.yml` written; `terraform validate` → valid.
+  Live deploy result: [UNKNOWN] until the first CI run finishes.

@@ -6,7 +6,7 @@ its tests before the next starts. Nothing that costs money without Nick's OK and
 | # | Part | Status |
 |---|---|---|
 | 1 | Repo + MCP server running locally with tests | **Done** (2026-12-18): 24 tests pass locally |
-| 2 | Docker + AWS (Terraform, Lambda container + Function URL, DynamoDB, token in SSM) + GitHub Actions deploy with OIDC | Not started |
+| 2 | Docker + AWS (Terraform, Lambda container + Function URL, DynamoDB, token in SSM) + GitHub Actions deploy with OIDC | In progress |
 | 3 | Helm chart, installed on kind in CI with a smoke test | Not started |
 | 4 | Azure Container Apps (Terraform) | Not started |
 | 5 | Data pipeline: load messy orders, invoices, tickets; clean; load into the store | Not started |
@@ -17,7 +17,7 @@ its tests before the next starts. Nothing that costs money without Nick's OK and
 ## Step 1 scope (done)
 
 - Python 3.14 project managed by uv; `mcp==2.4.0` pinned exactly; lockfile committed
-- Fictional sample data in `data/sample/harbor_supply.json`, labeled fake in the file and the README
+- Fictional sample data in `src/harbor_mcp/data/harbor_supply.json`, labeled fake in the file and the README
 - Four read tools: `get_order`, `list_orders`, `check_inventory`, `list_support_tickets`
 - One write tool: `create_support_ticket` with an idempotency key
 - Streamable HTTP at `/mcp`, stateless, JSON responses

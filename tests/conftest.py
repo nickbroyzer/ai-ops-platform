@@ -12,7 +12,9 @@ import uvicorn
 
 from harbor_mcp.audit import AUDIT_LOGGER_NAME
 from harbor_mcp.server import build_app
-from harbor_mcp.store import DEFAULT_DATA_PATH, HarborStore
+from harbor_mcp.store import HarborStore, load_sample
+
+TABLE = "harbor-supply-test"
 
 
 @pytest.fixture
@@ -20,11 +22,46 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
-@pytest.fixture
-def store() -> HarborStore:
-    """A fresh store per test, with a fixed 'today' so new tickets are predictable."""
-    with open(DEFAULT_DATA_PATH, encoding="utf-8") as fh:
-        return HarborStore(json.load(fh), today=date(2026, 12, 18))
+def make_dynamo_table():
+    import boto3
+
+    ddb = boto3.resource("dynamodb", region_name="us-east-2")
+    ddb.create_table(
+        TableName=TABLE,
+        KeySchema=[{"AttributeName": "pk", "KeyType": "HASH"}, {"AttributeName": "sk", "KeyType": "RANGE"}],
+        AttributeDefinitions=[
+            {"AttributeName": "pk", "AttributeType": "S"},
+            {"AttributeName": "sk", "AttributeType": "S"},
+        ],
+        BillingMode="PROVISIONED",
+        ProvisionedThroughput={"ReadCapacityUnits": 5, "WriteCapacityUnits": 5},
+    )
+    return ddb
+
+
+@pytest.fixture(params=["memory", "dynamodb"])
+def store(request, monkeypatch) -> Iterator[HarborStore]:
+    """A fresh store per test, on each backend, with a fixed 'today' so new tickets are predictable.
+
+    The DynamoDB backend runs against moto's in-process fake of AWS: no network, no account, no cost.
+    """
+    today = date(2026, 12, 18)
+    if request.param == "memory":
+        yield HarborStore.in_memory(today=today)
+        return
+    from moto import mock_aws
+
+    from harbor_mcp.dynamo import DynamoBackend
+
+    for var in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SECURITY_TOKEN", "AWS_SESSION_TOKEN"):
+        monkeypatch.setenv(var, "testing")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-2")
+    monkeypatch.delenv("AWS_PROFILE", raising=False)
+    with mock_aws():
+        ddb = make_dynamo_table()
+        backend = DynamoBackend(TABLE, resource=ddb)
+        backend.seed(load_sample())
+        yield HarborStore(backend, today=today)
 
 
 @pytest.fixture

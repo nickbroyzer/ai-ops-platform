@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Reference AI ops platform for a fictional distributor, Harbor Supply: MCP server, agent, pipeline, cloud deploys."
 requires-python = ">=3.14"
 dependencies = [
+    "boto3>=1.45.5",
     "mcp==2.4.0",
 ]
 
@@ -12,6 +13,7 @@ harbor-mcp = "harbor_mcp.server:main"
 
 [dependency-groups]
 dev = [
+    "moto[dynamodb,ssm]>=5.2.7",
     "pytest",
 ]
 

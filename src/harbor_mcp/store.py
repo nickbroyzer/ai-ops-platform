@@ -1,7 +1,8 @@
-"""In-memory store over Harbor Supply's FICTIONAL sample data.
+"""Harbor Supply data access over FICTIONAL sample data.
 
-Step 1 keeps the data in memory, loaded from data/sample/harbor_supply.json.
-Later steps swap this for the pipeline's output and DynamoDB behind the same methods.
+`HarborStore` holds the business rules. It reads and writes through a backend:
+- `MemoryBackend`: the sample JSON in memory (local runs and most tests)
+- `DynamoBackend` (harbor_mcp.dynamo): one DynamoDB table (AWS)
 """
 
 from __future__ import annotations
@@ -13,13 +14,23 @@ import threading
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
-DEFAULT_DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "sample" / "harbor_supply.json"
+DEFAULT_DATA_PATH = Path(__file__).resolve().parent / "data" / "harbor_supply.json"
 
 ORDER_STATUSES = {"processing", "shipped", "delivered", "backordered", "cancelled"}
 TICKET_STATUSES = {"open", "closed"}
 TICKET_PRIORITIES = {"low", "normal", "high"}
+
+# Entity kinds and the field that is each record's id.
+KINDS = {
+    "CUSTOMER": "customer_id",
+    "PRODUCT": "sku",
+    "ORDER": "order_id",
+    "INVOICE": "invoice_id",
+    "TICKET": "ticket_id",
+}
+SAMPLE_KEYS = {"CUSTOMER": "customers", "PRODUCT": "products", "ORDER": "orders", "INVOICE": "invoices", "TICKET": "tickets"}
 
 
 class NotFound(LookupError):
@@ -40,43 +51,92 @@ class TicketResult:
     created: bool
 
 
-class HarborStore:
-    def __init__(self, data: dict[str, Any], today: date | None = None) -> None:
+class Backend(Protocol):
+    def items(self, kind: str) -> dict[str, dict[str, Any]]:
+        """All records of one kind, keyed by id."""
+
+    def get(self, kind: str, item_id: str) -> dict[str, Any] | None:
+        """One record, or None."""
+
+    def create_ticket_once(self, key: str, fingerprint: str, fields: dict[str, Any]) -> TicketResult:
+        """Create a ticket for this idempotency key exactly once.
+
+        Same key + same fingerprint returns the first ticket with created=False.
+        Same key + different fingerprint raises IdempotencyConflict.
+        """
+
+
+def load_sample(path: Path | str = DEFAULT_DATA_PATH) -> dict[str, Any]:
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+class MemoryBackend:
+    def __init__(self, data: dict[str, Any]) -> None:
         self._lock = threading.Lock()
-        self._today = today
-        self.notice: str = data.get("_notice", "")
-        self.customers = {c["customer_id"]: c for c in data["customers"]}
-        self.products = {p["sku"]: p for p in data["products"]}
-        self.orders = {o["order_id"]: o for o in data["orders"]}
-        self.invoices = list(data["invoices"])
-        self.tickets = {t["ticket_id"]: t for t in data["tickets"]}
-        # idempotency key -> (request fingerprint, ticket_id)
+        self._items = {
+            kind: {rec[id_field]: copy.deepcopy(rec) for rec in data[SAMPLE_KEYS[kind]]}
+            for kind, id_field in KINDS.items()
+        }
         self._idempotency: dict[str, tuple[str, str]] = {}
+
+    def items(self, kind: str) -> dict[str, dict[str, Any]]:
+        return copy.deepcopy(self._items[kind])
+
+    def get(self, kind: str, item_id: str) -> dict[str, Any] | None:
+        rec = self._items[kind].get(item_id)
+        return copy.deepcopy(rec)
+
+    def create_ticket_once(self, key: str, fingerprint: str, fields: dict[str, Any]) -> TicketResult:
+        with self._lock:
+            seen = self._idempotency.get(key)
+            if seen is not None:
+                seen_fingerprint, ticket_id = seen
+                if seen_fingerprint != fingerprint:
+                    raise IdempotencyConflict("idempotency_key was already used for a different ticket request")
+                return TicketResult(copy.deepcopy(self._items["TICKET"][ticket_id]), created=False)
+            tickets = self._items["TICKET"]
+            number = max((int(t.removeprefix("T-")) for t in tickets), default=9000) + 1
+            ticket = {"ticket_id": f"T-{number}", **fields}
+            tickets[ticket["ticket_id"]] = ticket
+            self._idempotency[key] = (fingerprint, ticket["ticket_id"])
+            return TicketResult(copy.deepcopy(ticket), created=True)
+
+
+class HarborStore:
+    def __init__(self, backend: Backend, today: date | None = None) -> None:
+        self.backend = backend
+        self._today = today
+
+    @classmethod
+    def in_memory(cls, data: dict[str, Any] | None = None, today: date | None = None) -> HarborStore:
+        return cls(MemoryBackend(data if data is not None else load_sample()), today=today)
 
     @classmethod
     def from_file(cls, path: Path | str = DEFAULT_DATA_PATH) -> HarborStore:
-        with open(path, encoding="utf-8") as fh:
-            return cls(json.load(fh))
+        return cls.in_memory(load_sample(path))
 
     # ---- reads -------------------------------------------------------------
 
-    def _customer(self, customer_id: str) -> dict[str, Any]:
-        try:
-            return self.customers[customer_id]
-        except KeyError:
-            raise NotFound(f"No customer {customer_id!r}") from None
+    def _require_customer(self, customer_id: str) -> dict[str, Any]:
+        customer = self.backend.get("CUSTOMER", customer_id)
+        if customer is None:
+            raise NotFound(f"No customer {customer_id!r}")
+        return customer
 
-    def _order_total(self, order: dict[str, Any]) -> float:
-        return round(sum(self.products[line["sku"]]["unit_price"] * line["qty"] for line in order["lines"]), 2)
+    @staticmethod
+    def _order_total(order: dict[str, Any], products: dict[str, dict[str, Any]]) -> float:
+        return round(sum(products[line["sku"]]["unit_price"] * line["qty"] for line in order["lines"]), 2)
 
     def get_order(self, order_id: str) -> dict[str, Any]:
-        order = self.orders.get(order_id)
+        order = self.backend.get("ORDER", order_id)
         if order is None:
             raise NotFound(f"No order {order_id!r}")
-        customer = self.customers[order["customer_id"]]
+        customer = self._require_customer(order["customer_id"])
+        products = self.backend.items("PRODUCT")
         lines = []
         for line in order["lines"]:
-            product = self.products[line["sku"]]
+            product = products[line["sku"]]
             lines.append(
                 {
                     "sku": line["sku"],
@@ -86,7 +146,7 @@ class HarborStore:
                     "line_total": round(product["unit_price"] * line["qty"], 2),
                 }
             )
-        invoice = next((i for i in self.invoices if i["order_id"] == order_id), None)
+        invoice = next((i for i in self.backend.items("INVOICE").values() if i["order_id"] == order_id), None)
         return {
             "order_id": order_id,
             "customer_id": customer["customer_id"],
@@ -94,17 +154,18 @@ class HarborStore:
             "order_date": order["order_date"],
             "status": order["status"],
             "lines": lines,
-            "total": self._order_total(order),
-            "invoice": copy.deepcopy(invoice),
+            "total": self._order_total(order, products),
+            "invoice": invoice,
         }
 
     def list_orders(self, customer_id: str | None = None, status: str | None = None) -> list[dict[str, Any]]:
         if customer_id is not None:
-            self._customer(customer_id)
+            self._require_customer(customer_id)
         if status is not None and status not in ORDER_STATUSES:
             raise InvalidInput(f"status must be one of {sorted(ORDER_STATUSES)}")
+        products = self.backend.items("PRODUCT")
         result = []
-        for order in sorted(self.orders.values(), key=lambda o: o["order_id"]):
+        for order in sorted(self.backend.items("ORDER").values(), key=lambda o: o["order_id"]):
             if customer_id is not None and order["customer_id"] != customer_id:
                 continue
             if status is not None and order["status"] != status:
@@ -115,18 +176,18 @@ class HarborStore:
                     "customer_id": order["customer_id"],
                     "order_date": order["order_date"],
                     "status": order["status"],
-                    "total": self._order_total(order),
+                    "total": self._order_total(order, products),
                 }
             )
         return result
 
     def check_inventory(self, sku: str) -> dict[str, Any]:
-        product = self.products.get(sku)
+        product = self.backend.get("PRODUCT", sku)
         if product is None:
             raise NotFound(f"No product {sku!r}")
         backordered = sum(
             line["qty"]
-            for order in self.orders.values()
+            for order in self.backend.items("ORDER").values()
             if order["status"] == "backordered"
             for line in order["lines"]
             if line["sku"] == sku
@@ -144,12 +205,12 @@ class HarborStore:
 
     def list_tickets(self, customer_id: str | None = None, status: str | None = "open") -> list[dict[str, Any]]:
         if customer_id is not None:
-            self._customer(customer_id)
+            self._require_customer(customer_id)
         if status is not None and status not in TICKET_STATUSES:
             raise InvalidInput(f"status must be one of {sorted(TICKET_STATUSES)}")
         return [
-            copy.deepcopy(t)
-            for t in sorted(self.tickets.values(), key=lambda t: t["ticket_id"])
+            t
+            for t in sorted(self.backend.items("TICKET").values(), key=lambda t: t["ticket_id"])
             if (customer_id is None or t["customer_id"] == customer_id) and (status is None or t["status"] == status)
         ]
 
@@ -172,9 +233,9 @@ class HarborStore:
             raise InvalidInput("subject must be 1 to 200 characters")
         if priority not in TICKET_PRIORITIES:
             raise InvalidInput(f"priority must be one of {sorted(TICKET_PRIORITIES)}")
-        self._customer(customer_id)
+        self._require_customer(customer_id)
         if order_id is not None:
-            order = self.orders.get(order_id)
+            order = self.backend.get("ORDER", order_id)
             if order is None:
                 raise NotFound(f"No order {order_id!r}")
             if order["customer_id"] != customer_id:
@@ -183,25 +244,12 @@ class HarborStore:
         fingerprint = hashlib.sha256(
             json.dumps([customer_id, subject, priority, order_id], separators=(",", ":")).encode()
         ).hexdigest()
-
-        with self._lock:
-            seen = self._idempotency.get(key)
-            if seen is not None:
-                seen_fingerprint, ticket_id = seen
-                if seen_fingerprint != fingerprint:
-                    raise IdempotencyConflict("idempotency_key was already used for a different ticket request")
-                return TicketResult(copy.deepcopy(self.tickets[ticket_id]), created=False)
-
-            next_number = max(int(t.removeprefix("T-")) for t in self.tickets) + 1
-            ticket = {
-                "ticket_id": f"T-{next_number}",
-                "customer_id": customer_id,
-                "order_id": order_id,
-                "subject": subject,
-                "status": "open",
-                "priority": priority,
-                "opened": (self._today or date.today()).isoformat(),
-            }
-            self.tickets[ticket["ticket_id"]] = ticket
-            self._idempotency[key] = (fingerprint, ticket["ticket_id"])
-            return TicketResult(copy.deepcopy(ticket), created=True)
+        fields = {
+            "customer_id": customer_id,
+            "order_id": order_id,
+            "subject": subject,
+            "status": "open",
+            "priority": priority,
+            "opened": (self._today or date.today()).isoformat(),
+        }
+        return self.backend.create_ticket_once(key, fingerprint, fields)

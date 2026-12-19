@@ -5,3 +5,9 @@ __pycache__/
 .env
 .env.*
 *.log
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log

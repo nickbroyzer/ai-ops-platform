@@ -3,7 +3,7 @@
 A reference AI ops platform for **Harbor Supply**, a regional distributor.
 
 > **Harbor Supply is fictional.** Every customer, product, order, invoice and ticket in this repo is
-> made-up sample data (`data/sample/harbor_supply.json`). Customer names carry a `(FAKE)` tag.
+> made-up sample data (`src/harbor_mcp/data/harbor_supply.json`). Customer names carry a `(FAKE)` tag.
 
 Status: **step 1 of 8 built** (MCP server running locally with tests). See [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
 

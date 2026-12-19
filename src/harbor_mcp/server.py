@@ -165,16 +165,43 @@ def configure_logging() -> None:
         audit.addHandler(file_handler)
 
 
+def load_token() -> str:
+    """HARBOR_MCP_TOKEN, or the SSM SecureString named by HARBOR_MCP_TOKEN_SSM_PARAM (used on AWS)."""
+    token = os.environ.get("HARBOR_MCP_TOKEN")
+    if token:
+        return token
+    param = os.environ.get("HARBOR_MCP_TOKEN_SSM_PARAM")
+    if param:
+        import boto3
+
+        ssm = boto3.client("ssm")
+        return ssm.get_parameter(Name=param, WithDecryption=True)["Parameter"]["Value"]
+    sys.exit("Set HARBOR_MCP_TOKEN or HARBOR_MCP_TOKEN_SSM_PARAM. Refusing to start without auth.")
+
+
+def load_store() -> HarborStore:
+    """HARBOR_STORE=memory (default) uses the bundled sample data; dynamodb uses HARBOR_DDB_TABLE."""
+    kind = os.environ.get("HARBOR_STORE", "memory")
+    if kind == "memory":
+        data_path = os.environ.get("HARBOR_MCP_DATA")
+        return HarborStore.from_file(data_path) if data_path else HarborStore.from_file()
+    if kind == "dynamodb":
+        from harbor_mcp.dynamo import DynamoBackend
+
+        table = os.environ.get("HARBOR_DDB_TABLE")
+        if not table:
+            sys.exit("HARBOR_STORE=dynamodb needs HARBOR_DDB_TABLE")
+        return HarborStore(DynamoBackend(table))
+    sys.exit(f"Unknown HARBOR_STORE {kind!r}; use memory or dynamodb")
+
+
 def main() -> None:
     import uvicorn
 
-    token = os.environ.get("HARBOR_MCP_TOKEN")
-    if not token:
-        sys.exit("HARBOR_MCP_TOKEN is not set. Refusing to start without auth.")
+    token = load_token()
     host = os.environ.get("HARBOR_MCP_HOST", "127.0.0.1")
     port = int(os.environ.get("HARBOR_MCP_PORT", "8000"))
-    data_path = os.environ.get("HARBOR_MCP_DATA")
-    store = HarborStore.from_file(data_path) if data_path else HarborStore.from_file()
+    store = load_store()
 
     configure_logging()
     app = build_app(store, token=token, host=host, port=port, public_url=os.environ.get("HARBOR_MCP_PUBLIC_URL"))

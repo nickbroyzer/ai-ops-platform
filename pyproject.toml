@@ -1,0 +1,26 @@
+[project]
+name = "ai-ops-platform"
+version = "0.1.0"
+description = "Reference AI ops platform for a fictional distributor, Harbor Supply: MCP server, agent, pipeline, cloud deploys."
+requires-python = ">=3.14"
+dependencies = [
+    "mcp==2.4.0",
+]
+
+[project.scripts]
+harbor-mcp = "harbor_mcp.server:main"
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.3,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "harbor_mcp"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,43 @@
+{
+  "_notice": "FICTIONAL SAMPLE DATA. Harbor Supply is a made-up company. Every customer, product, order, invoice, ticket, name, address and amount in this file is invented for a demo and does not describe any real business or person.",
+  "customers": [
+    {"customer_id": "C-1001", "name": "Bayview Marine Repair (FAKE)", "city": "Port Alder", "tier": "gold"},
+    {"customer_id": "C-1002", "name": "Northgate Hardware Co. (FAKE)", "city": "Linden Falls", "tier": "silver"},
+    {"customer_id": "C-1003", "name": "Cedar Point Restaurants (FAKE)", "city": "Port Alder", "tier": "standard"},
+    {"customer_id": "C-1004", "name": "Ridgeway Facilities Group (FAKE)", "city": "Eastmere", "tier": "gold"},
+    {"customer_id": "C-1005", "name": "Lantern Street Builders (FAKE)", "city": "Linden Falls", "tier": "standard"}
+  ],
+  "products": [
+    {"sku": "HS-ROPE-12", "name": "Nylon dock line, 12 mm x 15 m", "unit_price": 24.50, "on_hand": 340, "reorder_point": 100, "warehouse": "Port Alder"},
+    {"sku": "HS-FEND-L", "name": "Boat fender, large", "unit_price": 38.00, "on_hand": 42, "reorder_point": 60, "warehouse": "Port Alder"},
+    {"sku": "HS-GLOV-M", "name": "Nitrile work gloves, medium, box of 100", "unit_price": 11.75, "on_hand": 1200, "reorder_point": 300, "warehouse": "Eastmere"},
+    {"sku": "HS-BOLT-38", "name": "Stainless carriage bolt 3/8 in, pack of 50", "unit_price": 19.90, "on_hand": 0, "reorder_point": 80, "warehouse": "Eastmere"},
+    {"sku": "HS-PAIL-5", "name": "Food-safe pail, 5 gal", "unit_price": 7.25, "on_hand": 515, "reorder_point": 150, "warehouse": "Linden Falls"},
+    {"sku": "HS-TARP-HD", "name": "Heavy-duty tarp, 12 x 16 ft", "unit_price": 29.00, "on_hand": 88, "reorder_point": 40, "warehouse": "Linden Falls"},
+    {"sku": "HS-LAMP-LED", "name": "LED work light, 5000 lm", "unit_price": 64.00, "on_hand": 17, "reorder_point": 25, "warehouse": "Eastmere"},
+    {"sku": "HS-SEAL-TB", "name": "Marine sealant tube, 300 ml", "unit_price": 9.40, "on_hand": 260, "reorder_point": 120, "warehouse": "Port Alder"}
+  ],
+  "orders": [
+    {"order_id": "SO-50001", "customer_id": "C-1001", "order_date": "2026-11-02", "status": "delivered", "lines": [{"sku": "HS-ROPE-12", "qty": 20}, {"sku": "HS-SEAL-TB", "qty": 30}]},
+    {"order_id": "SO-50002", "customer_id": "C-1002", "order_date": "2026-11-05", "status": "delivered", "lines": [{"sku": "HS-BOLT-38", "qty": 40}]},
+    {"order_id": "SO-50003", "customer_id": "C-1003", "order_date": "2026-11-12", "status": "shipped", "lines": [{"sku": "HS-PAIL-5", "qty": 60}, {"sku": "HS-GLOV-M", "qty": 10}]},
+    {"order_id": "SO-50004", "customer_id": "C-1004", "order_date": "2026-11-18", "status": "backordered", "lines": [{"sku": "HS-BOLT-38", "qty": 100}, {"sku": "HS-LAMP-LED", "qty": 12}]},
+    {"order_id": "SO-50005", "customer_id": "C-1001", "order_date": "2026-11-25", "status": "processing", "lines": [{"sku": "HS-FEND-L", "qty": 24}]},
+    {"order_id": "SO-50006", "customer_id": "C-1005", "order_date": "2026-12-01", "status": "shipped", "lines": [{"sku": "HS-TARP-HD", "qty": 15}, {"sku": "HS-LAMP-LED", "qty": 4}]},
+    {"order_id": "SO-50007", "customer_id": "C-1002", "order_date": "2026-12-03", "status": "processing", "lines": [{"sku": "HS-GLOV-M", "qty": 50}]},
+    {"order_id": "SO-50008", "customer_id": "C-1004", "order_date": "2026-12-08", "status": "cancelled", "lines": [{"sku": "HS-PAIL-5", "qty": 200}]},
+    {"order_id": "SO-50009", "customer_id": "C-1003", "order_date": "2026-12-10", "status": "processing", "lines": [{"sku": "HS-PAIL-5", "qty": 40}]},
+    {"order_id": "SO-50010", "customer_id": "C-1001", "order_date": "2026-12-12", "status": "backordered", "lines": [{"sku": "HS-BOLT-38", "qty": 25}, {"sku": "HS-ROPE-12", "qty": 10}]}
+  ],
+  "invoices": [
+    {"invoice_id": "INV-7001", "order_id": "SO-50001", "customer_id": "C-1001", "amount": 772.00, "due_date": "2026-12-02", "status": "paid"},
+    {"invoice_id": "INV-7002", "order_id": "SO-50002", "customer_id": "C-1002", "amount": 796.00, "due_date": "2026-12-05", "status": "overdue"},
+    {"invoice_id": "INV-7003", "order_id": "SO-50003", "customer_id": "C-1003", "amount": 552.50, "due_date": "2026-12-12", "status": "overdue"},
+    {"invoice_id": "INV-7004", "order_id": "SO-50006", "customer_id": "C-1005", "amount": 691.00, "due_date": "2026-12-31", "status": "open"}
+  ],
+  "tickets": [
+    {"ticket_id": "T-9001", "customer_id": "C-1002", "order_id": "SO-50002", "subject": "Invoice amount question", "status": "open", "priority": "normal", "opened": "2026-12-06"},
+    {"ticket_id": "T-9002", "customer_id": "C-1004", "order_id": "SO-50004", "subject": "When will the bolts ship?", "status": "open", "priority": "high", "opened": "2026-12-09"},
+    {"ticket_id": "T-9003", "customer_id": "C-1001", "order_id": "SO-50001", "subject": "Two sealant tubes arrived cracked", "status": "closed", "priority": "normal", "opened": "2026-11-08"}
+  ]
+}

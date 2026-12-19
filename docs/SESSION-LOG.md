@@ -44,4 +44,47 @@ Every commit adds an entry. Results are quoted from real runs; anything not chec
   ECR `harbor-mcp`, GitHub OIDC provider, deploy role, $1 monthly budget alert with actual and forecast
   emails). State migrated to `s3://harbor-supply-tfstate-392824859896/bootstrap/`; re-plan → `No changes`.
 - Terraform `infra/aws` and `.github/workflows/ci-deploy.yml` written; `terraform validate` → valid.
-  Live deploy result: [UNKNOWN] until the first CI run finishes.
+  Pushed as `f7573b8` (gitleaks pre-push: `no leaks found`).
+
+## 2026-12-18 · Session 2 · Step 2 paused: handoff
+
+Paused at Nick's request: one fresh thread per build step. The next thread reads only the brief,
+docs/BUILD-PLAN.md, docs/DECISIONS.md and this log.
+
+### First CI run: 50445541974 on `f7573b8` → failure
+- `test`: success (secret scan + `uv run pytest -v`)
+- `image`: Build image ✓, Smoke-test the container ✓ (401 without token; `check_inventory HS-BOLT-38`
+  returned `backordered_qty 125`; audit line logged), then **AWS credentials (OIDC) ✗**:
+  `Could not assume role with OIDC: Not authorized to perform sts:AssumeRoleWithWebIdentity` (12 retries)
+- `deploy`: skipped
+
+### Cause (checked)
+`gh api repos/nickbroyzer/ai-ops-platform/actions/oidc/customization/sub` returns
+`"use_immutable_subject":true, "sub_claim_prefix":"repo:nickbroyzer@260501289/ai-ops-platform@1502848247"`.
+GitHub now sends the immutable-ID subject, so the token's `sub` is
+`repo:nickbroyzer@260501289/ai-ops-platform@1502848247:ref:refs/heads/main`, while the deploy role's trust
+policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:ref:refs/heads/main`.
+
+### What is left in step 2
+1. Fix the trust condition in `infra/bootstrap/main.tf` to the immutable subject above (immutable IDs also
+   protect against a renamed or re-created repo taking over the role). Apply it from the Mac:
+   `cd infra/bootstrap && AWS_PROFILE=ai-ops terraform init -backend-config=...` (same backend-config values
+   as in infra/README.md) then `terraform apply -var "budget_email=<Nick's email>"`. Expect 1 change (role trust).
+2. Re-run the workflow (push or `gh workflow run test-and-deploy`). Then check, in order: ECR push, then
+   `terraform apply` of `infra/aws` (first real run; untested against AWS so far: DynamoDB table, write-only SSM
+   token, Lambda role, log group, Lambda image function, Function URL and its two permissions), seeding, live smoke test.
+3. Fix whatever the first real `infra/aws` apply reports; the deploy role's policy may need actions added.
+4. Show Nick the live endpoint working with real output (401 without token; a tool call with the token
+   fetched from SSM; the audit line in CloudWatch logs `/aws/lambda/harbor-supply-mcp`).
+5. Mark step 2 Done in BUILD-PLAN.md with the real results.
+
+### State to know
+- AWS account 392824859896, us-east-2, Free plan. Nick OK'd the step 2 costs (expected $0).
+- Mac CLI: profile `ai-ops` uses `aws login` as `arn:aws:iam::392824859896:user/nick-admin`
+  (short-term, refreshes up to 12 h from ~04:49 UTC 2026-12-19; after that run `aws login --profile ai-ops`,
+  which opens a browser tab for Nick to approve). No access keys exist. Never use root.
+- Applied in AWS: bootstrap only (state bucket `harbor-supply-tfstate-392824859896`, ECR `harbor-mcp` (empty),
+  OIDC provider, role `harbor-supply-github-deploy`, budget `ai-ops-platform-monthly-1usd` → Nick's email).
+  Nothing from `infra/aws` exists yet.
+- Docker is not installed on the Mac; CI builds the image.
+- Repo stays private. Local `.git/hooks/pre-push` runs gitleaks before every push.

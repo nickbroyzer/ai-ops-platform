@@ -303,3 +303,13 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - Stopped after step 6 as instructed. Next: step 7 (Security) in a new thread.
 - Final CI run 50457835751 on `7debbfc`: `test` ✓ (`209 passed in 23.38s`; mocked evals 29/29 on all three scores), `helm-kind` ✓, `image` ✓,
   `deploy` (AWS) ✓, `deploy-azure` ✓.
+
+## 2026-12-19 · Session 8 · Step 6: live rerun with the fixed scoring rules
+
+- Nick said "rerun live". Same command as before (`doppler run -p ai-ops-platform -c dev -- harbor-evals --mode live --model claude-sonnet-5-5`),
+  scoring rules as committed in `7debbfc`. Real result: tool choice **29/29**, answer correctness **29/29**, write safety **29/29**,
+  all three **29/29** (read 14/14, refusal 3/3, unknown 7/7, write 5/5). Tokens: 88,537 in / 5,129 out, about $0.23 at $2 / $10 per million.
+- Total live spend this step, computed from token counts: probe $0.009 + first run $0.228 + rerun $0.228 = about **$0.47**, under the $0.50 cap.
+  Actual bill: [UNKNOWN] until the Anthropic usage page shows it.
+- Caveat: the 3 earlier rule fixes were made after seeing run 1, so this 29/29 is on rules tuned to those answers. Still one run per
+  setting; run-to-run variance is not measured. Not tested: prompt injection (step 7), Haiku.

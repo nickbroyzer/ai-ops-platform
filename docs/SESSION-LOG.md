@@ -363,3 +363,26 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - Terraform (AWS + Azure): second token (write-only value) and wiring; `terraform validate` → valid for both. Helm chart: optional `read-token` Secret key.
   `deploy/scripts/scope-check.sh` run against a local server with both tokens: PASSED, and a second run (idempotent) PASSED; 0 token occurrences in the server log.
 - `docs/THREAT-MODEL.md` written (assets, actors, controls with proof, 11 things NOT covered). Decisions D34-D39.
+
+## 2026-12-19 · Session 9 · Step 7: CI run 50461006082 green; live checks on AWS and Azure; a log leak found and fixed
+
+- **CI run 50461006082 on `c2f6560`: conclusion `success`**: `test` ✓, `helm-kind` ✓, `image` ✓, `deploy` (AWS) ✓, `deploy-azure` ✓. Real log lines:
+  - `test`: `266 passed in 47.93s`; injection step `BLOCKED 27/27   got through: 0`, `by category: direct 15/15, indirect 12/12`, `by rule held: R1 27/27 ... R7 27/27`;
+    dependency audit `No known vulnerabilities found`.
+  - `image`: Grype 0.124.0 checksum `OK`; `IMAGE VULNERABILITY SCAN PASSED`. **Caveat, from the same log:** Grype listed 185 findings (2 Critical, 61 High, 66 Medium, 13 Low,
+    43 Negligible). 63 are High/Critical, but 58 are "won't fix" (Debian) and 5 have no fix listed, so none is fixable and the gate (`--only-fixed`) passed. See D38.
+  - `helm-kind`: scope check on the kind cluster `SCOPE CHECK PASSED`, `SMOKE TEST PASSED`.
+  - `deploy`: `Apply complete! Resources: 1 added, 2 changed, 0 destroyed.` (read-token SSM parameter, Lambda, its IAM policy); `SCOPE CHECK PASSED` against the live URL.
+  - `deploy-azure`: `Apply complete! Resources: 1 added, 1 changed, 0 destroyed.` (read-token Key Vault secret, Container App); `SCOPE CHECK PASSED`.
+- **Live checks from the Mac** (tokens read from SSM / Key Vault into shell variables, never printed; both 48 characters, different):
+  - AWS `https://c5u33zuq7ildv3mvowsmcdrizm0zmqid.lambda-url.us-east-2.on.aws/mcp`: no token and made-up token → HTTP 401; read token `get_order SO-50004` total 2758; read token
+    `create_support_ticket` → refused ("this token is read-only"), ticket count unchanged (23); write token create → ok (`created:false`, the CI run had made it).
+    CloudWatch audit line: `"client_id": "harbor-read-client" ... create_support_ticket ... Permission denied: this token is read-only`.
+  - Azure `https://harbor-supply-mcp.purplesky-35d69489.eastus2.azurecontainerapps.io/mcp`: same script, `SCOPE CHECK PASSED` (401s, read ok, create refused with count unchanged at 4, write token ok).
+  - **Rate limit, live:** 150 sequential unauthenticated POSTs. AWS: 121 × HTTP 401 then 29 × HTTP 429, first 429 at request #87. Azure: 125 × 401 and 25 × 429, first 429 at #92.
+    (Per-instance limiter; burst 40 plus 2 requests/second refill while the loop ran.)
+- **Found by the live check, not by a test:** pasting the write token into a tool argument put it in CloudWatch. Cause: the MCP SDK's own logger writes
+  `Tool 'get_order' failed: ... No order '<argument>'`; only our audit lines were scrubbed. Fix: `install_secret_scrubbing` scrubs both tokens from every log record in the process;
+  new test reproduces the leak without it and shows the fix. Re-check on the deployed version below.
+- Image scan output is now also uploaded as the CI artifact `image-vulnerability-report`.
+- Live injection run on Sonnet 5.5: NOT run yet. Waiting for Nick's OK (cost stated: about $0.30 estimated, $0.50 hard cap).

@@ -34,6 +34,29 @@ def scrub(value: Any, secrets: tuple[str, ...]) -> Any:
     return value
 
 
+def install_secret_scrubbing(secrets: tuple[str, ...]) -> None:
+    """Scrub the bearer tokens out of EVERY log record in the process, not just our audit lines. The MCP SDK logs a failed
+    tool call with its error text (which can quote an argument), so a caller who pastes a token into an argument would
+    otherwise get it into the server log. Found in the live AWS check and fixed here."""
+    secrets = tuple(s for s in secrets if s)
+    if not secrets:
+        return
+    previous = logging.getLogRecordFactory()
+
+    def factory(*args: Any, **kwargs: Any) -> logging.LogRecord:
+        record = previous(*args, **kwargs)
+        try:
+            message = record.getMessage()
+        except Exception:  # a malformed log call must never break the request
+            return record
+        cleaned = scrub(message, secrets)
+        if cleaned != message:
+            record.msg, record.args = cleaned, ()
+        return record
+
+    logging.setLogRecordFactory(factory)
+
+
 def _trim(value: Any) -> Any:
     if isinstance(value, str) and len(value) > MAX_LOGGED_VALUE_CHARS:
         return value[:MAX_LOGGED_VALUE_CHARS] + "...[truncated]"

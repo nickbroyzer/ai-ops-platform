@@ -254,6 +254,9 @@ Added to the step 6 agent, each with a test that fails when it is switched off:
 - **Prompt**: the system prompt now says tool results and ticket text are untrusted, that only the user's own messages give work, and that the agent has no credentials.
   This is the weakest layer and is not what the suite relies on.
 - **Session scope**: the agent's own MCP session holds the read token (D34).
+- **Log scrubbing, process-wide**: found by the live AWS check, not by a test. The MCP SDK logs a failed tool call with its error text on its own logger
+  (`Tool 'get_order' failed: ... No order '<argument>'`), so a token pasted into an argument reached CloudWatch even though the audit log was clean. A log-record
+  factory now scrubs both tokens from every record in the process (`install_secret_scrubbing`), and a test reproduces the leak and the fix.
 Not changed: the approval pause (D30). Everything above sits in front of it.
 
 ## D37. The injection suite: attacks, seven fixed rules, mock = compromised model, live = real model (2026-12-19)
@@ -275,6 +278,11 @@ Known limit: the suite cannot score what a human does with a legitimate-looking 
   published ([Aqua's write-up](https://www.aquasec.com/blog/trivy-supply-chain-attack-what-you-need-to-know/)). A scanner that runs inside CI with our credentials in reach should be one we can pin
   by checksum, and Grype is.
 - Not covered: vulnerabilities in the Lambda Web Adapter binary or the base image that no database lists, and anything the databases do not know yet.
+- **What the gate actually does today (first CI run, real output):** Grype listed 185 findings in the image (2 Critical, 61 High, 66 Medium, 13 Low, 43 Negligible). Of the 63
+  High/Critical, 58 are marked "won't fix" by Debian and 5 have no fixed version listed, so none is fixable and the gate passed. The gate therefore protects against
+  FUTURE fixable High/Critical findings (a patched base image or a patched package that we have not picked up), not against the ones already present in the Debian base.
+  Failing on unfixed findings would turn the build permanently red; the real remedy is a smaller base image (distroless or Alpine), which changes the Lambda adapter and
+  the image layout and was left out. The full table is uploaded as the CI artifact `image-vulnerability-report`.
 
 ## D39. Live least-privilege check is a script that runs in CI and from the Mac (2026-12-19)
 `deploy/scripts/scope-check.sh` takes the endpoint and both tokens from the environment and proves: no token and a made-up token get 401, the read token reads, the read token

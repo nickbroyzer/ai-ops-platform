@@ -24,7 +24,7 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from harbor_mcp.audit import AUDIT_LOGGER_NAME, ToolCallAuditMiddleware
+from harbor_mcp.audit import AUDIT_LOGGER_NAME, ToolCallAuditMiddleware, install_secret_scrubbing
 from harbor_mcp.auth import WRITE_SCOPE, StaticTokenVerifier
 from harbor_mcp.ratelimit import RateLimitMiddleware, settings_from_env
 from harbor_mcp.store import HarborStore, IdempotencyConflict, InvalidInput, NotFound
@@ -259,6 +259,7 @@ def main() -> None:
     store = load_store()
 
     configure_logging()
+    install_secret_scrubbing((token, read_token or ""))
     app = build_app(
         store, token=token, read_token=read_token, host=host, port=port, public_url=os.environ.get("HARBOR_MCP_PUBLIC_URL")
     )

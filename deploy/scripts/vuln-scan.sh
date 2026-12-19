@@ -15,7 +15,7 @@ tar -xzf "$WORK/grype.tgz" -C "$WORK" grype
 
 export GRYPE_DB_AUTO_UPDATE=true GRYPE_CHECK_FOR_APP_UPDATE=false
 echo "== Every finding (informational), including ones with no fix yet"
-"$WORK/grype" "docker:$IMAGE" -o table || true
+"$WORK/grype" "docker:$IMAGE" -o table | tee "${VULN_REPORT:-/dev/null}" || true
 echo "== Gate: fail on HIGH or CRITICAL with a fix available"
 "$WORK/grype" "docker:$IMAGE" --only-fixed --fail-on high -o table
 echo "IMAGE VULNERABILITY SCAN PASSED"

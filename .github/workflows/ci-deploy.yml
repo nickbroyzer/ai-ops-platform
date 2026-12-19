@@ -129,7 +129,15 @@ jobs:
       - name: Scan the image for secrets (env, history, filesystem, every layer)
         run: deploy/scripts/scan-image.sh harbor-mcp:${{ github.sha }}
       - name: Scan the image for known vulnerabilities (fails on HIGH or CRITICAL with a fix available)
-        run: deploy/scripts/vuln-scan.sh harbor-mcp:${{ github.sha }}
+        run: |
+          mkdir -p out
+          VULN_REPORT=out/vuln-scan.txt deploy/scripts/vuln-scan.sh harbor-mcp:${{ github.sha }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: image-vulnerability-report
+          path: out/vuln-scan.txt
+          if-no-files-found: ignore
       - name: Smoke-test the container
         run: |
           TOKEN="$(openssl rand -hex 32)"

@@ -226,3 +226,28 @@ def test_the_limiter_wraps_the_whole_app_through_the_asgi_interface():
     statuses = [m["status"] for m in sent if m["type"] == "http.response.start"]
     assert statuses == [200, 200, 429, 429]
     assert seen == ["/mcp", "/mcp"]
+
+
+@pytest.fixture
+def scrubbing_installed():
+    from harbor_mcp.audit import install_secret_scrubbing
+
+    original = logging.getLogRecordFactory()
+    yield install_secret_scrubbing
+    logging.setLogRecordFactory(original)
+
+
+async def test_the_mcp_sdks_own_error_log_cannot_carry_a_token_either(live_server, caplog, scrubbing_installed):
+    """Found live on AWS: the SDK logs `Tool 'get_order' failed: ... No order '<token>'` on its own logger."""
+    secret = live_server["token"]
+    caplog.set_level(logging.INFO, logger="mcp")
+    async with Client(live_server["url"], auth=BearerAuth(secret)) as client:
+        before = await client.call_tool("get_order", {"order_id": secret})
+    assert before.is_error and any("failed" in r.getMessage() for r in caplog.records)  # the SDK did log the failure
+    assert secret in caplog.text  # without scrubbing, the token IS in the log (this is the bug)
+    caplog.clear()
+    scrubbing_installed((secret, live_server["read_token"]))
+    async with Client(live_server["url"], auth=BearerAuth(secret)) as client:
+        await client.call_tool("get_order", {"order_id": secret})
+    assert any("failed" in r.getMessage() for r in caplog.records)
+    assert secret not in caplog.text and "[REDACTED]" in caplog.text

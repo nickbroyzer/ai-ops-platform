@@ -225,3 +225,13 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   [UNKNOWN] until Cost Management shows it ($1 budget alert exists). Not tested: Container Apps free-grant accounting; a durable
   store (in-memory by design, D21); the image scan does not inspect compiled binaries.
 - Stopped after step 4 as instructed. Next: step 5 (data pipeline) in a new thread.
+
+## 2026-12-19 · Session 6 · Docs only: add step 7 Security, renumber
+
+- Nick's request (docs only): add step 7 "Security" to the build plan and the brief's build list; README/demo becomes
+  step 8, resume/LinkedIn/Earpiece step 9; record the reason in DECISIONS.
+- Edited `docs/BUILD-PLAN.md` (table, plus a "Step 7 scope" section) and `docs/DECISIONS.md` (D24).
+- **`AI-OPS-PLATFORM-BRIEF.md` is not in this repo and could not be found on the Mac** (searched ~/Projects, ~/Documents,
+  ~/Downloads, ~/Desktop and Spotlight). So the brief's build list is NOT updated: Nick needs to make the same renumbering
+  in the copy he keeps.
+- No code changed, nothing built, nothing spent. Step 7 is not started; step 5 is next.

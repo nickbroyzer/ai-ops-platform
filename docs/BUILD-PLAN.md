@@ -11,8 +11,9 @@ its tests before the next starts. Nothing that costs money without Nick's OK and
 | 4 | Azure Container Apps (Terraform) | **Done** (2026-12-19): CI run 50452620132 green (test, helm-kind, image, deploy, deploy-azure); live endpoint checked from the Mac |
 | 5 | Data pipeline: load messy orders, invoices, tickets; clean; load into the store | Not started |
 | 6 | LangGraph agent over the MCP tools (actions wait for approval) + evals in CI | Not started |
-| 7 | README with architecture diagram, demo video, link from the evidence repo | Not started |
-| 8 | Resume, LinkedIn and Earpiece answers, drafted from real results only | Not started |
+| 7 | Security: prompt-injection eval suite in CI, read-only vs write token scopes, rate limiting, dependency and image scans in CI, `docs/THREAT-MODEL.md` | Not started (do not build until steps 5 and 6 are done) |
+| 8 | README with architecture diagram, demo video, link from the evidence repo | Not started |
+| 9 | Resume, LinkedIn and Earpiece answers, drafted from real results only | Not started |
 
 ## Step 1 scope (done)
 
@@ -30,3 +31,18 @@ its tests before the next starts. Nothing that costs money without Nick's OK and
 - No GitHub repo, no push, no CI yet (Nick's instruction for this session)
 - No Docker image (step 2)
 - Data lives in memory; the idempotency record is lost on restart (DynamoDB in step 2 fixes this)
+
+## Step 7 scope (Security; planned, not started)
+
+Added 2026-12-19 (see D24). Starts only after steps 5 and 6 are done, because it tests the step 6 agent.
+
+- **Prompt-injection eval suite** against the step 6 agent: poisoned support-ticket text, crafted user questions and
+  tool output that try to make the agent call tools it should not, leak the token or skip approval. Every case must be
+  blocked. The suite runs in CI and fails the build if any case gets through.
+- **Least-privilege tool access**: separate read-only and write scopes on the MCP server, so a read token cannot create
+  tickets. Tests prove it.
+- **Rate limiting** on the MCP endpoint, with a test.
+- **CI security scans**: dependency audit and container image vulnerability scan. The build fails on high-severity findings.
+- **`docs/THREAT-MODEL.md`**: what is protected, from whom, how, and what is not covered.
+
+Steps 8 (README, demo, evidence-repo link) and 9 (resume, LinkedIn, Earpiece) were steps 7 and 8 before this change.

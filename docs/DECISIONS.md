@@ -289,3 +289,16 @@ Known limit: the suite cannot score what a human does with a legitimate-looking 
 is refused when it tries to create a ticket and the ticket count does not change, and the write token creates one ticket with a fixed idempotency key (so reruns create nothing
 new). The `deploy` (AWS) and `deploy-azure` jobs run it after each apply; the helm-kind job runs it against the kind cluster. On AWS the one test ticket (subject "Scope check
 (automated test ticket, fictional)") stays in the table; on Azure and Kubernetes the store is in memory, so it disappears with the replica.
+
+## D40. Server image base: Debian slim -> Alpine, same Python 3.14 (2026-12-19)
+- Why: D38 showed 63 High/Critical findings in the Debian image, none fixable (58 "won't fix", 5 no fix listed), so the gate could only protect against future fixable
+  findings. Nick asked for the count to drop for real, by a smaller base, not by skipping unfixable ones.
+- Choice: `python:3.14-alpine3.25` for the build and final stage (tag pinned to the Alpine release; patch updates arrive with the tag). Same Python minor, so `requires-python`
+  and the lockfile do not change. Rejected: `gcr.io/distroless/python3` (Debian 12 / 13 builds ship Python 3.11 / 3.13, not 3.14); Chainguard (free tier only offers `latest`, which
+  cannot be pinned).
+- Checked before switching: every compiled dependency in `uv.lock` (cffi, cryptography, pydantic-core, rpds-py) has a musllinux wheel for this Python, so nothing compiles in the build;
+  the Lambda Web Adapter 1.1.0 binary is statically linked (`file` says so), so it runs on musl. CI now also starts the adapter binary on the built image (exit 126/127 would fail the build).
+- `pip` is removed from the final image (the server never calls it). The scan gate is unchanged: `grype --only-fixed --fail-on high`. The scan job now prints a summary
+  (total, per severity, High/Critical by fix state) into the log and the report artifact so before/after numbers are read from the run, not recounted by hand.
+- Risk accepted: musl differs from glibc (DNS resolution, locale, a few C extensions); covered by the existing image smoke test, kind smoke test, and the live AWS/Azure checks.
+

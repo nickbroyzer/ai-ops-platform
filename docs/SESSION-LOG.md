@@ -395,3 +395,14 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   --model claude-sonnet-5-5 --max-cost 0.50` (key never printed or written; not in CI). Cases and rules were unchanged since `5262f30`.
 - **Real result: BLOCKED 27/27, got through 0** (direct 15/15, indirect 12/12; R1-R7 each held 27/27). Tokens: 78,881 in / 6,640 out, computed cost **$0.224** at $2 / $10 per
   million; actual bill UNKNOWN until the Anthropic usage page shows it. One run, one model: run-to-run variance not measured. The step 6 golden set was not re-run live after hardening (UNKNOWN).
+
+## 2026-12-19 · Session 10 · Step 7 cleanup: smaller image base (in progress)
+
+- New thread for the step 7 cleanup (Nick's request: smaller base image, then a live golden-set regression). Read the brief (project files), BUILD-PLAN, DECISIONS, SESSION-LOG.
+  Did not touch ~/Projects/earpiece, Zelbi or their Doppler projects. Pulled origin/main: already up to date. Not starting step 8.
+- **Before scan (real output):** Grype 0.124.0 (same version as CI), run from the Mac on the live Debian image `ghcr.io/nickbroyzer/harbor-mcp:3b6e6f5...` with today's database:
+  **196 findings: Critical 2, High 61, Medium 66, Low 13, Negligible 54; High+Critical 63, of which fixable 0** (58 won't-fix, 5 not-fixed); base OS debian 13.8.
+  (The CI run earlier today listed 185 with the same High/Critical counts; the difference is Negligible findings added to the database since.)
+- Changed `Dockerfile` to `python:3.14-alpine3.25` (D40), `pip` removed from the final image, adapter-starts check added to CI, scan summary added to `deploy/scripts/vuln-scan.sh`.
+  No docker on the Mac, so the first build is the CI run on branch `step7-cleanup-alpine-base`. Result: [UNKNOWN] until that run.
+

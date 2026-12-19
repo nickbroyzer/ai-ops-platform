@@ -405,4 +405,7 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   (The CI run earlier today listed 185 with the same High/Critical counts; the difference is Negligible findings added to the database since.)
 - Changed `Dockerfile` to `python:3.14-alpine3.25` (D40), `pip` removed from the final image, adapter-starts check added to CI, scan summary added to `deploy/scripts/vuln-scan.sh`.
   No docker on the Mac, so the first build is the CI run on branch `step7-cleanup-alpine-base`. Result: [UNKNOWN] until that run.
+- First CI run on the branch (50463788035): `test` ✓, `helm-kind` ✓ (Alpine image built, installed on kind, smoke test and scope check passed), `image` ✗ at the vulnerability gate. Real scan log:
+  **22 findings (High 10, Medium 9, Low 2, Negligible 1), base alpine 3.25.1; High+Critical 10, all 10 fixable** (busybox/ssl_client/sqlite-libs). The gate failed correctly; the Alpine
+  packages in the python image were older than Alpine's own patched ones. Fix: `apk upgrade --no-cache` in the final stage (D40). Rerunning.
 

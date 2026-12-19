@@ -301,4 +301,6 @@ new). The `deploy` (AWS) and `deploy-azure` jobs run it after each apply; the he
 - `pip` is removed from the final image (the server never calls it). The scan gate is unchanged: `grype --only-fixed --fail-on high`. The scan job now prints a summary
   (total, per severity, High/Critical by fix state) into the log and the report artifact so before/after numbers are read from the run, not recounted by hand.
 - Risk accepted: musl differs from glibc (DNS resolution, locale, a few C extensions); covered by the existing image smoke test, kind smoke test, and the live AWS/Azure checks.
+- First CI scan of the Alpine image (real): 22 findings, High+Critical 10, **all 10 fixable** (`busybox`, `busybox-binsh`, `ssl_client`, `sqlite-libs` older than the Alpine repo's patched revisions), so the gate failed, as designed.
+  Fix: `apk upgrade --no-cache` in the final stage. The trade-off is that two builds of the same commit can differ when Alpine publishes a fix between them; that is the point, and the scan then reports the shipped state.
 

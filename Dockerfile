@@ -20,7 +20,9 @@ FROM python:3.14-alpine3.25
 # It is a statically linked binary, so it runs on musl. Outside Lambda it is never started, so the same image runs anywhere.
 COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter
 # The running server never needs pip; leaving it in only adds packages (and findings) to the image.
-RUN adduser -S -D -H -u 10001 harbor \
+# apk upgrade: the python:alpine image can lag Alpine's own security fixes (first CI scan: 10 fixable High findings in busybox and sqlite-libs).
+RUN apk upgrade --no-cache \
+    && adduser -S -D -H -u 10001 harbor \
     && python -m pip uninstall -y pip \
     && rm -rf /usr/local/lib/python3.14/ensurepip/_bundled /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.14
 COPY --from=build --chown=harbor:harbor /app/.venv /app/.venv

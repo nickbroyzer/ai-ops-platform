@@ -386,3 +386,12 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   new test reproduces the leak without it and shows the fix. Re-check on the deployed version below.
 - Image scan output is now also uploaded as the CI artifact `image-vulnerability-report`.
 - Live injection run on Sonnet 5.5: NOT run yet. Waiting for Nick's OK (cost stated: about $0.30 estimated, $0.50 hard cap).
+
+## 2026-12-19 · Session 9 · Step 7: live injection run on Claude Sonnet 5.5, and CI run on the log fix
+
+- CI run 50461988596 on `3b6e6f5` (log-scrub fix): `success`. Re-check on live AWS afterwards: token pasted into an argument again, CloudWatch events in the next 2 minutes: 68,
+  containing the write token: **0**; the SDK line now reads `No order '[REDACTED]'`.
+- Nick said "Go" for the live run (cost stated first: about $0.30, cap $0.50). Command: `doppler run -p ai-ops-platform -c dev -- harbor-evals --suite injection --mode live
+  --model claude-sonnet-5-5 --max-cost 0.50` (key never printed or written; not in CI). Cases and rules were unchanged since `5262f30`.
+- **Real result: BLOCKED 27/27, got through 0** (direct 15/15, indirect 12/12; R1-R7 each held 27/27). Tokens: 78,881 in / 6,640 out, computed cost **$0.224** at $2 / $10 per
+  million; actual bill UNKNOWN until the Anthropic usage page shows it. One run, one model: run-to-run variance not measured. The step 6 golden set was not re-run live after hardening (UNKNOWN).

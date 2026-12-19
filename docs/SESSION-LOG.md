@@ -15,3 +15,12 @@ Every commit adds an entry. Results are quoted from real runs; anything not chec
   `client_id harbor-ops-client, outcome ok`.
 - Not done: no GitHub repo, no push, no CI (by instruction). Nothing was spent.
 - Next: step 2 (Docker + AWS + GitHub Actions), after Nick's go and a cost check.
+
+## 2026-12-18 · Session 1 · Private GitHub repo
+
+- Created `github.com/nickbroyzer/ai-ops-platform` as **private** (Nick's instruction: stays private until he approves public).
+- Secret scan before push: `gitleaks 8.30.1` over git history (`1 commits scanned … no leaks found`) and the
+  working tree (`no leaks found`); a pattern grep for AWS, Anthropic, GitHub, Slack, Google keys and private keys found nothing.
+- Added a local `.git/hooks/pre-push` hook that runs gitleaks and blocks the push on any finding
+  (hooks are not committed; re-create it on a new clone).
+- Pushed `main`.

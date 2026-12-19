@@ -408,4 +408,9 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - First CI run on the branch (50463788035): `test` ✓, `helm-kind` ✓ (Alpine image built, installed on kind, smoke test and scope check passed), `image` ✗ at the vulnerability gate. Real scan log:
   **22 findings (High 10, Medium 9, Low 2, Negligible 1), base alpine 3.25.1; High+Critical 10, all 10 fixable** (busybox/ssl_client/sqlite-libs). The gate failed correctly; the Alpine
   packages in the python image were older than Alpine's own patched ones. Fix: `apk upgrade --no-cache` in the final stage (D40). Rerunning.
+- **Branch CI run 50464194997 (workflow_dispatch on `step7-cleanup-alpine-base`, no deploy): `success`** (`test` ✓, `helm-kind` ✓, `image` ✓). Real log lines from `image`:
+  `total findings: 9` (Medium 6, Low 2, Negligible 1), **`High+Critical: 0  (fixable: 0, no fix or won't fix: 0)`**, `base OS: alpine 3.25.1`, `IMAGE VULNERABILITY SCAN PASSED`
+  (gate unchanged: `--only-fixed --fail-on high`), `IMAGE SCAN PASSED` (secrets), adapter binary exit code outside Lambda `1` (it starts; 126/127 would fail), container smoke test ✓.
+  **Before / after, same Grype 0.124.0 and same database day:** total 196 -> 9; High+Critical 63 -> 0 (before: 0 of the 63 fixable; after: 0 present, and the gate had caught 10 fixable ones on the first Alpine try, which `apk upgrade` cleared).
+  Live AWS (Lambda + adapter on Alpine) and Azure not checked yet: [UNKNOWN] until the deploy from main.
 

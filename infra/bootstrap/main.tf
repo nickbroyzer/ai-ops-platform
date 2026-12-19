@@ -129,7 +129,9 @@ data "aws_iam_policy_document" "deploy" {
     actions = [
       "ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:CompleteLayerUpload",
       "ecr:DescribeImages", "ecr:DescribeRepositories", "ecr:GetDownloadUrlForLayer",
-      "ecr:InitiateLayerUpload", "ecr:PutImage", "ecr:UploadLayerPart",
+      "ecr:InitiateLayerUpload", "ecr:PutImage", "ecr:UploadLayerPart", "ecr:ListTagsForResource",
+      # Lambda adds a repo policy so its service can pull the image when a container function is created.
+      "ecr:GetRepositoryPolicy", "ecr:SetRepositoryPolicy",
     ]
     resources = [aws_ecr_repository.mcp.arn]
   }
@@ -149,6 +151,8 @@ data "aws_iam_policy_document" "deploy" {
       "dynamodb:CreateTable", "dynamodb:DeleteTable", "dynamodb:DescribeTable", "dynamodb:UpdateTable",
       "dynamodb:DescribeContinuousBackups", "dynamodb:DescribeTimeToLive", "dynamodb:ListTagsOfResource",
       "dynamodb:TagResource", "dynamodb:UntagResource", "dynamodb:UpdateContinuousBackups",
+      "dynamodb:DescribeKinesisStreamingDestination", "dynamodb:DescribeContributorInsights",
+      "dynamodb:GetResourcePolicy",
       "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:BatchWriteItem", "dynamodb:Query",
     ]
     resources = [format("${local.arn_prefix}:table/harbor-supply*", "dynamodb")]

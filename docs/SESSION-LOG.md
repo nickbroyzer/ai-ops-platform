@@ -97,3 +97,13 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   `github_repo` variable was removed. Plan → `Plan: 0 to add, 1 to change, 0 to destroy`; applied.
   `aws iam get-role` now shows `sub` = `repo:nickbroyzer@260501289/ai-ops-platform@1502848247:ref:refs/heads/main`.
 - No app code changed, so no local tests were run for this commit. Pushing re-runs the workflow.
+
+## 2026-12-19 · Session 3 · Deploy role permissions, round 1
+
+- CI run 50445960097 on `0c7ed42`: `test` ✓, `image` ✓ (OIDC now works; image pushed to ECR), `deploy` ✗ at
+  `terraform apply`: `not authorized to perform: ecr:ListTagsForResource` on `repository/harbor-mcp`
+  (read by `data.aws_ecr_repository.mcp`).
+- Added to the deploy role: `ecr:ListTagsForResource`, `ecr:GetRepositoryPolicy`, `ecr:SetRepositoryPolicy`
+  (Lambda sets a repo policy so it can pull the image), and the DynamoDB reads the provider uses
+  (`DescribeKinesisStreamingDestination`, `DescribeContributorInsights`, `GetResourcePolicy`).
+  Bootstrap plan → `0 to add, 1 to change, 0 to destroy`; applied.

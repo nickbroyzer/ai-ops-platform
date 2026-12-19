@@ -4,7 +4,7 @@ Every commit adds an entry. Results are quoted from real runs; anything not chec
 
 ## 2026-12-18 · Session 1 · Step 1: MCP server
 
-- Read the project brief. Created `~/Projects/ai-ops-platform` (git, uv, Python 3.14).
+- Read the project brief. Created the local project folder (git, uv, Python 3.14).
 - Built the Harbor Supply MCP server on `mcp==2.4.0`: 4 read tools, 1 write tool with idempotency key,
   static bearer-token auth, audit log line per tool call, Streamable HTTP at `/mcp`, open `/healthz`.
 - Added fictional sample data, labeled fake.
@@ -229,17 +229,16 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 ## 2026-12-19 · Session 6 · Docs only: add step 7 Security, renumber
 
 - Nick's request (docs only): add step 7 "Security" to the build plan and the brief's build list; README/demo becomes
-  step 8, resume/LinkedIn/Earpiece step 9; record the reason in DECISIONS.
+  step 8, write-up and portfolio links step 9; record the reason in DECISIONS.
 - Edited `docs/BUILD-PLAN.md` (table, plus a "Step 7 scope" section) and `docs/DECISIONS.md` (D24).
-- **`AI-OPS-PLATFORM-BRIEF.md` is not in this repo and could not be found on the Mac** (searched ~/Projects, ~/Documents,
-  ~/Downloads, ~/Desktop and Spotlight). So the brief's build list is NOT updated: Nick needs to make the same renumbering
+- **`AI-OPS-PLATFORM-BRIEF.md` is not in this repo and could not be found on the Mac** (searched the usual project and document folders and Spotlight). So the brief's build list is NOT updated: Nick needs to make the same renumbering
   in the copy he keeps.
 - No code changed, nothing built, nothing spent. Step 7 is not started; step 5 is next.
 
 ## 2026-12-19 · Session 7 · Step 5: data pipeline built and tested locally
 
 - Read BUILD-PLAN, DECISIONS, SESSION-LOG. **`AI-OPS-PLATFORM-BRIEF.md` is still not in the repo or on the Mac** (same as
-  session 6), so scope came from Nick's message and BUILD-PLAN. Did not read or touch ~/Projects/earpiece or Zelbi.
+  session 6), so scope came from Nick's message and BUILD-PLAN. Did not read or touch any other project.
 - Added `src/harbor_mcp/pipeline/` (`clean.py` rules, `schema.py` pydantic models, `generate.py`, `run.py`, `cli.py`),
   `harbor-pipeline` script, `Backend.put_new` + `raise_ticket_counter` on both backends, `data/raw/` (fake files + EXPECTED.json).
 - Real local run (in-memory store, `harbor-pipeline run --twice`): run 1: rows in 112, cleaned 60, rejected 52, loaded 57,
@@ -267,7 +266,7 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 ## 2026-12-19 · Session 8 · Step 6: date-note check, agent, golden set, mocked evals (built locally)
 
 - New thread for step 6. Read the brief (from the project files; it is still not in the repo), BUILD-PLAN, DECISIONS, SESSION-LOG.
-  Did not touch ~/Projects/earpiece or Zelbi (including their Doppler projects). Pulled origin/main: already up to date.
+  Did not touch any other project (including its secrets projects). Pulled origin/main: already up to date.
 - **Date note (D29):** read `pipeline/clean.py`: `%m/%d/%Y`, so `03/04/2026` → `2026-03-04` = March 4. The test
   `test_slash_dates_are_month_first` asserts that. "Month first" and "4 March" were the same date; no contradiction. Only the wording
   was ambiguous ("4 March" reads day-first), so the note and the code comment now say "March 4, 2026, not 3 April". Behavior unchanged.
@@ -317,7 +316,7 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 ## 2026-12-19 · Session 9 · Step 7: least-privilege tokens, rate limiting, audit scrubbing (built locally)
 
 - New thread for step 7. Read the brief (from the project files; not in the repo), BUILD-PLAN, DECISIONS, SESSION-LOG. Did not touch
-  ~/Projects/earpiece, Zelbi or their Doppler projects. Pulled origin/main: already up to date.
+  any other project (including its secrets projects). Pulled origin/main: already up to date.
 - Server: two bearer tokens. `HARBOR_MCP_TOKEN` = write token (scopes read+write, client id `harbor-ops-client`, unchanged name);
   new optional `HARBOR_MCP_READ_TOKEN` = read-only (scope read, client id `harbor-read-client`). `create_support_ticket` refuses a token
   without the write scope. The two tokens must differ. A deployment with only the old single token behaves as before.
@@ -399,7 +398,7 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 ## 2026-12-19 · Session 10 · Step 7 cleanup: smaller image base (in progress)
 
 - New thread for the step 7 cleanup (Nick's request: smaller base image, then a live golden-set regression). Read the brief (project files), BUILD-PLAN, DECISIONS, SESSION-LOG.
-  Did not touch ~/Projects/earpiece, Zelbi or their Doppler projects. Pulled origin/main: already up to date. Not starting step 8.
+  Did not touch any other project (including its secrets projects). Pulled origin/main: already up to date. Not starting step 8.
 - **Before scan (real output):** Grype 0.124.0 (same version as CI), run from the Mac on the live Debian image `ghcr.io/nickbroyzer/harbor-mcp:3b6e6f5...` with today's database:
   **196 findings: Critical 2, High 61, Medium 66, Low 13, Negligible 54; High+Critical 63, of which fixable 0** (58 won't-fix, 5 not-fixed); base OS debian 13.8.
   (The CI run earlier today listed 185 with the same High/Critical counts; the difference is Negligible findings added to the database since.)
@@ -446,7 +445,7 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 
 ## 2026-12-19 · Session 11 · Step 8: README, demo, public-readiness scan (for Nick's review; repo stays private)
 
-- New thread for step 8. Read the brief (project files), BUILD-PLAN, DECISIONS, SESSION-LOG. Did not touch ~/Projects/earpiece, Zelbi, the evidence repo or any other repo. Pulled origin/main: already up to date. Nothing was made public.
+- New thread for step 8. Read the brief (project files), BUILD-PLAN, DECISIONS, SESSION-LOG. Did not touch the portfolio repo or any other repo. Pulled origin/main: already up to date. Nothing was made public.
 - **Demo (cost $0):** added `harbor-demo` (`src/harbor_mcp/agent/demo.py`, script in `pyproject.toml`, test `tests/test_demo.py`). It runs the real LangGraph agent against a real local MCP server with the **mocked model** (the scripted replies of golden cases `overdue_invoices` and `ticket_approved`, the ones CI replays) and says so on screen ("MODEL IS MOCKED ... cost $0"). No Claude call, no key. It shows a read answer, a ticket draft that pauses for approval (tickets in the store 3, unchanged), then the approved write (T-9004, store 4), with the server's audit lines showing `harbor-read-client` for reads and `harbor-ops-client` only for the write.
   Recorded with asciinema (`asciinema rec ... uv run harbor-demo --pace 0.8`) to `docs/demo/harbor-demo.cast`, rendered to `docs/demo/harbor-demo.gif` with agg. Two edits to the recording header by hand: terminal size (122x30 then 122x32 for the GIF) and the env field removed; the output lines are untouched. Installed asciinema and agg with Homebrew for this (free).
   `uv run pytest tests/test_demo.py tests/test_evals.py` -> `13 passed in 8.09s`. No full test run (rule: only files touched).
@@ -456,9 +455,21 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - **Public-readiness scan (nothing changed by it; findings for Nick):**
   - gitleaks 8.30.1 over full git history: `35 commits scanned ... no leaks found`; working tree: `no leaks found`.
   - Own pattern grep over all 35 commits (AWS access keys, Anthropic keys, GitHub tokens, Slack, Google API keys, private keys, JWTs): only fake test strings (`sk-ant-api03-CANARY...0000` in `evals/injection.py`, `sk-ant-api03-XYZ...` in `tests/test_injection.py`), deliberately fake, used by the credential-guard tests.
-  - Email addresses: none in any file or in any commit's content (`grep` for `@x.y` patterns, `gmail.com`, `broyzer@`). All 35 commits use the GitHub no-reply address (`260501289+nickbroyzer@users.noreply.github.com`). No deleted files in history. No `.tfstate`, `.tfvars`, `.env`, `.pem`, `out/` tracked; the only name match is `deploy/helm/.../secret.yaml` (a Helm template, no secret in it). Repo has no GitHub Actions secrets or variables.
+  - Email addresses: none in any file or in any commit's content (`grep` for email patterns). All 35 commits use the GitHub no-reply address (`260501289+nickbroyzer@users.noreply.github.com`). No deleted files in history. No `.tfstate`, `.tfvars`, `.env`, `.pem`, `out/` tracked; the only name match is `deploy/helm/.../secret.yaml` (a Helm template, no secret in it). Repo has no GitHub Actions secrets or variables.
   - Real customer data: none found. All sample data is fictional and tagged (`(FAKE)` on customer names, notices in the data files); no phone numbers or addresses. Whether a made-up business name happens to match a real company: UNKNOWN (not searched).
-  - **Things Nick should decide before going public:** (1) AWS account id `392824859896` (workflow and 5 log lines), Azure tenant, subscription and client ids (workflow, Terraform defaults), GitHub immutable-id OIDC subject: identifiers, not credentials, but they reveal account ids. (2) The two live endpoints (Lambda Function URL, Azure Container Apps URL) appear in the session log (twice each); they are already on the internet and gated by the bearer token and the rate limit, but publishing them invites traffic to a free-tier account; they are NOT in the README. (3) The docs name private projects and the job search: `docs/SESSION-LOG.md` (Zelbi, `~/Projects/earpiece`, local paths `/Users/nickbroyzer/...`), `docs/BUILD-PLAN.md` step 9 and `docs/DECISIONS.md` D24 ("Resume, LinkedIn and Earpiece", "44 applied job postings (Nick's count)"), `docs/THREAT-MODEL.md` ("Nick's money", Doppler project name). History keeps them even if the current files are edited (rewriting history is Nick's call). (4) The branch `step7-cleanup-alpine-base` exists on origin and would be public too. (5) The GHCR package is already public (D20).
+  - **Things Nick should decide before going public:** (1) AWS account id `392824859896` (workflow and 5 log lines), Azure tenant, subscription and client ids (workflow, Terraform defaults), GitHub immutable-id OIDC subject: identifiers, not credentials, but they reveal account ids. (2) The two live endpoints (Lambda Function URL, Azure Container Apps URL) appear in the session log (twice each); they are already on the internet and gated by the bearer token and the rate limit, but publishing them invites traffic to a free-tier account; they are NOT in the README. (3) The docs named other private projects, plans for the results, and local paths; cleaned in the pre-public cleanup (entry below); git history keeps the old text (rewriting history is Nick's call). (4) The branch `step7-cleanup-alpine-base` exists on origin and would be public too. (5) The GHCR package is already public (D20).
   - Workflow safety for a public repo: deploy jobs run only on push to `main` (`if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'`), the AWS and Azure OIDC trust is pinned to this repo's `main`, no stored cloud keys. I did not change any GitHub setting (fork-PR approval, branch protection): UNKNOWN what they are.
-- Not done: the link from the evidence repo (applied-ai-engineering-evidence), because Nick said not to touch other repos. Step 9 not started. Cost this step: $0 (no live model calls, no cloud changes).
+- Not done: the link from the portfolio repo, because Nick said not to touch other repos. Step 9 not started. Cost this step: $0 (no live model calls, no cloud changes).
 
+
+## 2026-12-19 · Session 12 · Pre-public cleanup (docs only; repo stays private)
+
+- New short thread (Nick's request). Read only BUILD-PLAN, DECISIONS, SESSION-LOG. Pulled origin/main: already up to date. Did not touch any other project or repo. Git history was NOT rewritten and the repo was NOT made public (`gh api repos/nickbroyzer/ai-ops-platform --jq .private` -> `true`).
+- **Current files cleaned (wording only; no result, number, run id or CI link changed):** removed mentions of other private projects, hiring-related notes, plans for career documents, and local paths. `docs/BUILD-PLAN.md` step 9 is now "Write-up and portfolio links" (step 8 and the step 9 note say "portfolio repo" where they said "evidence repo"); `docs/DECISIONS.md` D24 lost the job-posting statistic and its heading uses the new step 9 name; `docs/SESSION-LOG.md` lines about what earlier threads did not touch now say "any other project", and the brief-search and public-readiness lines lost their local paths.
+- **Remote branch `step7-cleanup-alpine-base` deleted** (Nick approved this one branch). It pointed at `cf7aa61`, which is an ancestor of `main`, so no commit was lost. `git branch -r` now shows only `origin/main`.
+- **Rerun of the public-readiness check (real output):**
+  - gitleaks 8.30.1, all history: `36 commits scanned ... no leaks found`; working tree: `scanned ~1158906 bytes ... no leaks found`.
+  - Keyword grep over tracked files (names of the other private projects, hiring-related words): no matches. Path grep (home-directory and drive-letter user paths, `~/` folders): no matches. The demo recording and GIF contain no user or path strings.
+  - Email-pattern grep: one line (the public-readiness entry above), which quotes the GitHub no-reply commit address. No real email address in any tracked file.
+  - **Still in the current files, left as is (Nick's call):** `infra/README.md` line 54 shows the Azure sign-in tenant `Broyzergmail.onmicrosoft.com`, which reveals a personal mail provider and name; the repo owner's GitHub login and the OIDC subject with numeric ids; AWS account id `392824859896`; the two live endpoint URLs in this log. Git history still holds all the removed text.
+- Cost this step: $0 (no model calls, no cloud changes). CI on the commit(s) of this step: [UNKNOWN] until the run is recorded in the report.

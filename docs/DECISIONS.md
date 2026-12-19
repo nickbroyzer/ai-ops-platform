@@ -137,8 +137,8 @@ plan, state, repo or CI logs. The Container App reads it through its managed ide
 bumping `token_version`. Terraform state for Azure lives in the Azure storage account (not the AWS bucket), so each
 cloud's stack is self-contained.
 
-## D24. Add a Security step (new step 7); README/demo becomes step 8, resume/LinkedIn/Earpiece step 9 (2026-12-19)
-Security is a top concern for forward-deployed roles and showed up in 44 applied job postings (Nick's count). The
+## D24. Add a Security step (new step 7); README/demo becomes step 8, write-up and portfolio links step 9 (2026-12-19)
+Security is a top concern for AI systems that act on real business data. The
 project already has an agent that can write tickets and an MCP endpoint on the public internet, so it should show
 that it can be defended. Scope is in `docs/BUILD-PLAN.md` (Step 7 scope). It is built after steps 5 and 6 because the
 injection suite targets the step 6 agent. This is a docs-only change; no code was written.

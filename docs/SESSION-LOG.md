@@ -188,3 +188,20 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   exited 4 before gitleaks ran. Likely `*.pem`/`credentials` names in the Debian/Python base image: dropped `*.pem` and
   `credentials` from the name check (private keys are caught by gitleaks on content) and made the list print fully.
   Nothing pushed to any registry (the scan runs before the pushes).
+
+## 2026-12-19 · Session 5 · Step 4: image scan passed, package handed to Nick
+
+- CI run 50450401205 on `a4bebd4`: `test` ✓, `helm-kind` ✓, `image` ✓, `deploy` (AWS) ✓. Scan output (real):
+  env vars = PATH, LANG, PYTHON_VERSION, PYTHON_SHA256, PYTHONUNBUFFERED, HARBOR_MCP_HOST, HARBOR_MCP_PORT, AWS_LWA_PORT,
+  AWS_LWA_READINESS_CHECK_PATH; `files: 9550`; `layers extracted: 7`; suspicious names → `none found`;
+  gitleaks on filesystem and layers → `no leaks found` twice; `IMAGE SCAN PASSED`. Image pushed to GHCR (private package).
+- Gitleaks reads text files only, not compiled binaries.
+- Sent Nick the scan and the package settings link; waiting for him to make the package public before the Azure deploy job
+  is pushed. `terraform plan` of `infra/azure` run locally against the real state: `Plan: 4 to add, 0 to change, 0 to destroy`
+  (not applied). Decisions D19-D23 and infra README Azure section written. `deploy-azure` job written, not yet pushed.
+
+## 2026-12-19 · Session 5 · Step 4: package public, Azure deploy job pushed
+
+- Nick made the GHCR package public after reading the scan. Anonymous check: token request without credentials, then
+  `GET /v2/nickbroyzer/harbor-mcp/manifests/a4bebd4...` → `HTTP 200`.
+- Pushing the `deploy-azure` job (Azure login by OIDC, `terraform apply`, live smoke test). Result [UNKNOWN] until the CI run.

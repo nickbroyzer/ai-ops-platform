@@ -101,3 +101,38 @@ Job `helm-kind`: `helm lint`, a render that must fail without a token, build the
 (port-forward to the Service: `/healthz`, 401 without token, `tools/list`, one `tools/call`). The AWS `deploy`
 job now also needs this job to pass. Docker, kind, helm and kubectl are not installed on the Mac, so this
 chart is only exercised in CI.
+
+## D19. Azure: Container Apps Consumption plan, scaled to zero, max one replica (2026-12-19)
+Same image as AWS and Kubernetes (D10). Environment uses the Consumption workload profile only (billed per second of
+use, covered by the monthly free grant of 180,000 vCPU-seconds, 360,000 GiB-seconds and 2 million requests). The app
+is 0.25 vCPU / 0.5 GiB, `min_replicas = 0` (no compute billed while idle) and `max_replicas = 1` (a hard cost cap).
+Left out on purpose: Container Registry (about $5/month), VNet, dedicated workload profiles, Front Door, Application
+Gateway, Cosmos DB. Cost of the idle app: $0. The first request after idle waits for a cold start.
+Log Analytics (30-day retention, 0.1 GB/day cap, inside the free 5 GB/month) holds the container logs.
+
+## D20. Image reaches Azure through a public GHCR package (2026-12-19)
+CI pushes `ghcr.io/nickbroyzer/harbor-mcp:<sha>` with the built-in `GITHUB_TOKEN`; Azure pulls it anonymously, so no
+pull credential exists anywhere. Nick chose this over a private package plus a personal access token (a long-lived
+secret). Because the repo is private but the image is public, CI runs `deploy/scripts/scan-image.sh` before any push
+(environment, build history, filesystem, every layer; gitleaks with a pinned checksum), and Nick made the package
+public by hand after reading that scan (GitHub has no API for package visibility).
+
+## D21. Azure store is the in-memory bundled data (2026-12-19)
+The Azure deployment runs `HARBOR_STORE=memory`, like the Helm chart (D17). Tickets written there are lost when the
+app scales to zero or restarts, and the idempotency record goes with them. A durable Azure store (Cosmos DB free tier)
+would need a new store backend, which is out of scope for step 4.
+
+## D22. Azure bootstrap from the Mac, then CI through OIDC with no client secret (2026-12-19)
+`infra/azure-bootstrap` (applied once by Nick's `az login`): two resource groups, the Terraform state storage account
+(Entra-only, shared keys disabled, versioned), a Key Vault (Standard, RBAC mode, no monthly fee), a managed identity
+for the app, resource provider registrations, and an Entra app registration with a federated credential whose subject
+is the immutable-ID `repo:nickbroyzer@260501289/ai-ops-platform@1502848247:ref:refs/heads/main` (D16). The CI identity
+has Contributor on the app resource group only (not the subscription), Blob Data Contributor on the state container
+and Secrets Officer on the vault. It cannot create role assignments, so it cannot widen its own access.
+The Azure tenant and client IDs in the workflow are identifiers, not secrets.
+
+## D23. MCP token in Key Vault as a write-only value (2026-12-19)
+Same idea as D12. `azurerm_key_vault_secret.value_wo` takes an ephemeral random password, so the token is never in the
+plan, state, repo or CI logs. The Container App reads it through its managed identity (Key Vault reference). Rotate by
+bumping `token_version`. Terraform state for Azure lives in the Azure storage account (not the AWS bucket), so each
+cloud's stack is self-contained.

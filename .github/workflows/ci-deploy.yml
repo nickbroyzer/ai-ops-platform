@@ -19,6 +19,11 @@ env:
   DEPLOY_ROLE: arn:aws:iam::392824859896:role/harbor-supply-github-deploy
   ECR_REPO: harbor-mcp
   GHCR_IMAGE: ghcr.io/nickbroyzer/harbor-mcp
+  # Azure identifiers are not secrets: access is decided by the OIDC trust (main branch of this repo only).
+  AZURE_TENANT_ID: e56a7c88-cba7-41a6-a944-990289aa9614
+  AZURE_SUBSCRIPTION_ID: a4d8ecb7-fab1-4a0d-b168-6989a8fbb0dd
+  AZURE_CLIENT_ID: 089052fe-58f3-46d1-b604-822103e1c5e6
+  AZURE_STATE_ACCOUNT: harborsupplytfa4d8ecb7
 
 jobs:
   test:
@@ -176,3 +181,57 @@ jobs:
             | tee /tmp/live.json
           grep -q '"total":2758' /tmp/live.json
           echo "Live endpoint: $URL"
+
+  deploy-azure:
+    needs: [image, helm-kind]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra/azure
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Azure login (OIDC, no client secret)
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - run: terraform init -input=false -backend-config="storage_account_name=${AZURE_STATE_ACCOUNT}"
+      - run: terraform apply -input=false -auto-approve -var "image=${GHCR_IMAGE}:${{ github.sha }}"
+      - name: Live smoke test (first request may wait for a cold start from zero)
+        run: |
+          URL="$(terraform output -raw mcp_url)"
+          BASE="${URL%/mcp}"
+          TOKEN="$(az keyvault secret show --vault-name "$(terraform output -raw key_vault_name)" --name "$(terraform output -raw token_secret_name)" --query value -o tsv)"
+          echo "::add-mask::$TOKEN"
+          echo "== GET $BASE/healthz"
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 6 --max-time 60 "$BASE/healthz"; echo
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL" -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}')
+          echo "tools/list without token: HTTP $code"
+          test "$code" = "401" || { echo "expected 401 without token"; exit 1; }
+          curl -fsS --retry 3 -X POST "$URL" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' -H 'MCP-Protocol-Version: 2025-06-18' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | tee /tmp/tools.json; echo
+          for t in get_order list_orders check_inventory list_support_tickets create_support_ticket; do grep -q "\"$t\"" /tmp/tools.json; done
+          curl -fsS --retry 3 -X POST "$URL" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' -H 'MCP-Protocol-Version: 2025-06-18' \
+            -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_order","arguments":{"order_id":"SO-50004"}}}' \
+            | tee /tmp/live.json
+          grep -q '"total":2758' /tmp/live.json
+          echo "Live Azure endpoint: $URL"
+      - name: Container logs (audit lines show the tool calls reached the app)
+        continue-on-error: true
+        run: |
+          az config set extension.use_dynamic_install=yes_without_prompt extension.dynamic_install_allow_preview=true >/dev/null
+          sleep 20
+          az containerapp logs show -g "$(terraform output -raw resource_group)" -n "$(terraform output -raw app_name)" --type console --tail 100 --format text | grep '"event": "tool_call"' || true

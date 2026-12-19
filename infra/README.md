@@ -39,3 +39,31 @@ curl -s -X POST "$URL" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: appli
 ```
 
 Rotate the token: bump `token_version` in `aws/variables.tf` and push.
+
+## Azure (step 4)
+
+| Stack | Applied by | Creates |
+|---|---|---|
+| `azure-bootstrap/` | Nick's Mac, once, after `az login` | resource groups, Terraform state storage (Entra-only), Key Vault, managed identity, provider registrations, GitHub OIDC app registration + role assignments |
+| `azure/` | GitHub Actions on every push to `main`, through OIDC | Log Analytics workspace, Container Apps environment (Consumption), the Container App (scale to zero), the token secret in Key Vault |
+
+```bash
+az login --tenant Broyzergmail.onmicrosoft.com
+cd infra/azure-bootstrap
+terraform init            # first run with a local state, backend block commented out
+terraform apply
+# then uncomment `backend "azurerm" {}` in main.tf and migrate the state:
+terraform init -migrate-state \
+  -backend-config="resource_group_name=rg-harbor-tfstate" -backend-config="storage_account_name=harborsupplytf<sub8>" \
+  -backend-config="container_name=tfstate" -backend-config="key=bootstrap/terraform.tfstate" -backend-config="use_azuread_auth=true"
+```
+
+Calling the live server (token only ever in a shell variable):
+
+```bash
+TOKEN="$(az keyvault secret show --vault-name kv-harbor-a4d8ecb7 --name mcp-token --query value -o tsv)"
+URL="$(cd infra/azure && terraform output -raw mcp_url)"   # needs the backend init above, or copy it from the CI log
+curl -s -X POST "$URL" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -H 'Accept: application/json, text/event-stream' -H 'MCP-Protocol-Version: 2025-06-18' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```

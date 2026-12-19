@@ -9,7 +9,7 @@ its tests before the next starts. Nothing that costs money without Nick's OK and
 | 2 | Docker + AWS (Terraform, Lambda container + Function URL, DynamoDB, token in SSM) + GitHub Actions deploy with OIDC | **Done** (2026-12-19): CI run 50446573547 green (test, image, deploy); live endpoint checked from the Mac |
 | 3 | Helm chart, installed on kind in CI with a smoke test | **Done** (2026-12-19): CI run 50447792397 green (test, helm-kind, image, deploy) |
 | 4 | Azure Container Apps (Terraform) | **Done** (2026-12-19): CI run 50452620132 green (test, helm-kind, image, deploy, deploy-azure); live endpoint checked from the Mac |
-| 5 | Data pipeline: load messy orders, invoices, tickets; clean; load into the store | **In progress** (2026-12-19): built and tested locally; CI result below once run |
+| 5 | Data pipeline: load messy orders, invoices, tickets; clean; load into the store | **Done** (2026-12-19): CI run 50455632869 green (test, helm-kind, image, deploy, deploy-azure); live DynamoDB load and live MCP read-back checked |
 | 6 | LangGraph agent over the MCP tools (actions wait for approval) + evals in CI | Not started |
 | 7 | Security: prompt-injection eval suite in CI, read-only vs write token scopes, rate limiting, dependency and image scans in CI, `docs/THREAT-MODEL.md` | Not started (do not build until steps 5 and 6 are done) |
 | 8 | README with architecture diagram, demo video, link from the evidence repo | Not started |

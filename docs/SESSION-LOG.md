@@ -251,3 +251,15 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   `list_support_tickets` for C-1002 returned loaded tickets T-9102, T-9107, T-9112, T-9117 next to seed T-9001.
 - CI changes written (`test`: two-run pipeline step; `deploy`: two-run load into live DynamoDB + live MCP `get_order SO-60001`).
   Decisions D25-D28. CI result [UNKNOWN] until the run on this commit.
+
+## 2026-12-19 · Session 7 · Step 5 done: CI green, live DynamoDB load verified
+
+- CI run 50455632869 on `2e01102`: `test` ✓, `helm-kind` ✓, `image` ✓, `deploy` (AWS) ✓, `deploy-azure` ✓.
+- `test` job: `176 passed in 9.95s`; two-run pipeline step passed (`jq` check: second run loaded 0, already there > 0).
+- `deploy` job, real run against the live table `harbor-supply`: run 1: rows in 112, cleaned 60, rejected 52, loaded 57,
+  already there 3; run 2: loaded 0, already there 60, rejected 52. Then the live MCP URL returned `get_order SO-60001`:
+  customer C-1001, total 245.0, invoice INV-7101 (the loaded order and invoice).
+- Rows loaded into the live table stay there (fictional). Later deploys re-run the pipeline: run 1 will then load 0 as well.
+- Not tested: pipeline against Azure/Kubernetes (in-memory by design, D21); concurrent pipeline runs (the conditional put
+  is designed to be safe, but there is no concurrency test); an update/upsert mode (D26: not built).
+- Stopped after step 5 as instructed. Next: step 6 (LangGraph agent + evals) in a new thread.

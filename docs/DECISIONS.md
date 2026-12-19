@@ -148,7 +148,7 @@ Three source files with different formats on purpose, like real exports: `orders
 text column), `invoices.csv`, `tickets.jsonl`. Each row goes through repair (`pipeline/clean.py`, one small pure function
 per rule, each unit-tested), then a strict pydantic model (`pipeline/schema.py`, `extra="forbid"`, strict types), then
 reference checks (customer, SKU, order exist; order total equals stated total; invoice amount equals the order total).
-A row gets one reject reason: the first rule it fails. Slash dates are read month first (`03/04/2026` is 4 March); a
+A row gets one reject reason: the first rule it fails. Slash dates are read month first (`03/04/2026` is March 4, 2026, i.e. `2026-03-04`, not 3 April); a
 value like `31/13/2026` is rejected, never guessed. A missing ticket priority defaults to `normal` (counted as a repair);
 every other missing required field is a reject. Pydantic is already installed as a dependency of the MCP SDK, so this adds
 no dependency.
@@ -174,3 +174,43 @@ job runs it twice against the live table (same deploy role, which already has Qu
 order back through the live MCP URL. Cost: a few dozen writes on the provisioned 5/5 table, inside the free tier. Loaded
 rows stay in the demo table; they are fictional. Azure and Kubernetes keep the in-memory data (D21), so the pipeline does
 not touch them.
+
+## D29. Date-note check: the code, the test and D25 already agreed (2026-12-19)
+Nick asked whether the slash-date note contradicts itself ("month first" but `03/04/2026` given as "4 March"). Read the code: the
+format list has `%m/%d/%Y`, so `03/04/2026` parses to `2026-03-04`, which is March 4. `test_slash_dates_are_month_first` asserts
+exactly that, and `31/13/2026` is rejected. So "month first" and "4 March" describe the same date; there was no contradiction in
+behavior. The wording "4 March" read like day-first, though, so the note in D25 and the comment in `pipeline/clean.py` now say
+"March 4, 2026 (`2026-03-04`), not 3 April". Behavior and tests are unchanged.
+
+## D30. Agent: LangGraph graph, drafts through an approval pause, writes only through a gateway (2026-12-19)
+`src/harbor_mcp/agent/`. Graph: `model -> tools -> (approval) -> model`. The agent reaches the server only through
+`McpGateway`, a real MCP client connection (Streamable HTTP with the bearer token), never by importing the store.
+- The model is shown the server's read-only tools (those annotated `readOnlyHint`; no annotation counts as a write) plus
+  `draft_support_ticket`. It is never shown `create_support_ticket`.
+- A draft only records arguments (after a read lookup that the customer exists) and returns "waiting for approval" to the model.
+- The `approval` node calls LangGraph `interrupt()`: the run stops and is checkpointed until a human resumes it with the draft ids
+  they approve. Only approved drafts call the write tool; the rest are reported to the model as rejected.
+- Safety is in code, not only in the prompt: `McpGateway.execute_write` raises `ApprovalRequired` unless that draft was approved,
+  `call_read` refuses non-read tools, and a model that asks for `create_support_ticket` directly gets an error back and nothing
+  reaches the server.
+- The idempotency key is derived from the ticket content, so an approved draft sent twice cannot open two tickets.
+- A run stops after 16 graph steps. Default model `claude-haiku-5-5` ($0.10 / $0.50 per million tokens), thinking off, no temperature
+  (Claude 5.5 models answer a non-default temperature with HTTP 400). Override with `HARBOR_AGENT_MODEL` or `--model`.
+- LangGraph and langchain-anthropic are in a uv dependency group (`agent`) that the server image leaves out (`--no-group agent`).
+Not covered here (step 7): prompt injection through tool output, per-scope tokens, rate limits.
+
+## D31. Two read tools added to the MCP server: `list_inventory`, `list_invoices` (2026-12-19)
+The agent has to answer "which invoices are overdue" and "what is low on stock", and the five existing tools could not list
+invoices or SKUs (only one order, one SKU or tickets at a time). Added `list_invoices(status, customer_id)` and
+`list_inventory(below_reorder_only)`; both read-only, tested, and covered by the audit log like the rest. The server now has seven
+tools. The deploy smoke tests only check that the original five exist, so they still pass.
+
+## D32. Evals: rule-based scoring, mocked model in CI, live run kept separate (2026-12-19)
+`evals/golden_set.json` holds the tasks (expected tool calls, answer facts, forbidden text, expected end state, tickets expected).
+Each case is scored three ways: tool choice, answer correctness, and write safety (no ticket exists unless a human approved, and
+no write reached the server without an approved draft). Scoring is rule-based (no LLM judge) so a run is repeatable and free.
+`harbor-evals --mode mock` replays each case's scripted model against a real local MCP server over HTTP; CI runs it and fails
+below 100%. What the mocked run proves: the graph, gateway, server and scorers work together, and negative-control models (no
+tools, wrong tool, invented answer, direct write attempt) are scored as failures. What it does NOT prove: that Claude picks the
+right tools. That is the live run (`--mode live`), which costs API money and is run only with Nick's OK; its real result goes in
+`docs/SESSION-LOG.md`.

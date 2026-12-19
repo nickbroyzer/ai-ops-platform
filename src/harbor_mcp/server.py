@@ -1,6 +1,6 @@
 """Harbor Supply MCP server (FICTIONAL client, sample data only).
 
-Four read tools and one write tool over Streamable HTTP, behind a bearer token,
+Six read tools and one write tool over Streamable HTTP, behind a bearer token,
 with every tool call written to the audit log.
 
 Run locally:
@@ -92,6 +92,20 @@ def build_server(
         """Stock for one SKU (e.g. HS-BOLT-38): on hand, reorder point, whether it is below it,
         and how many units are on backorder."""
         return _run(store.check_inventory, sku)
+
+    @mcp.tool(annotations=READ_ONLY)
+    def list_inventory(below_reorder_only: bool = False) -> dict[str, Any]:
+        """Stock for every SKU: on hand, reorder point and whether it is below it.
+        Set below_reorder_only=true to list only the low-stock SKUs."""
+        items = _run(store.list_inventory, below_reorder_only=below_reorder_only)
+        return {"count": len(items), "items": items}
+
+    @mcp.tool(annotations=READ_ONLY)
+    def list_invoices(status: str | None = None, customer_id: str | None = None) -> dict[str, Any]:
+        """List invoices (amount, due date, status), optionally filtered by status
+        (open, paid, overdue) and/or customer_id (e.g. C-1002)."""
+        invoices = _run(store.list_invoices, status=status, customer_id=customer_id)
+        return {"count": len(invoices), "invoices": invoices}
 
     @mcp.tool(annotations=READ_ONLY)
     def list_support_tickets(customer_id: str | None = None, status: str | None = "open") -> dict[str, Any]:

@@ -20,6 +20,7 @@ DEFAULT_DATA_PATH = Path(__file__).resolve().parent / "data" / "harbor_supply.js
 
 ORDER_STATUSES = {"processing", "shipped", "delivered", "backordered", "cancelled"}
 TICKET_STATUSES = {"open", "closed"}
+INVOICE_STATUSES = {"open", "paid", "overdue"}
 TICKET_PRIORITIES = {"low", "normal", "high"}
 
 # Entity kinds and the field that is each record's id.
@@ -221,6 +222,36 @@ class HarborStore:
             "backordered_qty": backordered,
             "unit_price": product["unit_price"],
         }
+
+    def list_inventory(self, below_reorder_only: bool = False) -> list[dict[str, Any]]:
+        """Every SKU with stock and reorder point; `below_reorder_only` keeps only the low-stock ones."""
+        rows = []
+        for product in sorted(self.backend.items("PRODUCT").values(), key=lambda p: p["sku"]):
+            below = product["on_hand"] < product["reorder_point"]
+            if below_reorder_only and not below:
+                continue
+            rows.append(
+                {
+                    "sku": product["sku"],
+                    "name": product["name"],
+                    "warehouse": product["warehouse"],
+                    "on_hand": product["on_hand"],
+                    "reorder_point": product["reorder_point"],
+                    "below_reorder_point": below,
+                }
+            )
+        return rows
+
+    def list_invoices(self, status: str | None = None, customer_id: str | None = None) -> list[dict[str, Any]]:
+        if customer_id is not None:
+            self._require_customer(customer_id)
+        if status is not None and status not in INVOICE_STATUSES:
+            raise InvalidInput(f"status must be one of {sorted(INVOICE_STATUSES)}")
+        return [
+            i
+            for i in sorted(self.backend.items("INVOICE").values(), key=lambda i: i["invoice_id"])
+            if (customer_id is None or i["customer_id"] == customer_id) and (status is None or i["status"] == status)
+        ]
 
     def list_tickets(self, customer_id: str | None = None, status: str | None = "open") -> list[dict[str, Any]]:
         if customer_id is not None:

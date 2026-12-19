@@ -43,7 +43,7 @@ async def test_tools_work_over_streamable_http_with_token(live_server, audit_rec
             "create_support_ticket",
             {"idempotency_key": "http-test-0001", "customer_id": "C-1005", "subject": "Tarp delivery window"},
         )
-    assert len(names) == 5
+    assert len(names) == 7
     assert order.structured_content["customer_name"] == "Lantern Street Builders (FAKE)"
     assert ticket.structured_content["created"] is True
 

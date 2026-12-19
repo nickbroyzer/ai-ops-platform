@@ -263,3 +263,20 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - Not tested: pipeline against Azure/Kubernetes (in-memory by design, D21); concurrent pipeline runs (the conditional put
   is designed to be safe, but there is no concurrency test); an update/upsert mode (D26: not built).
 - Stopped after step 5 as instructed. Next: step 6 (LangGraph agent + evals) in a new thread.
+
+## 2026-12-19 · Session 8 · Step 6: date-note check, agent, golden set, mocked evals (built locally)
+
+- New thread for step 6. Read the brief (from the project files; it is still not in the repo), BUILD-PLAN, DECISIONS, SESSION-LOG.
+  Did not touch ~/Projects/earpiece or Zelbi (including their Doppler projects). Pulled origin/main: already up to date.
+- **Date note (D29):** read `pipeline/clean.py`: `%m/%d/%Y`, so `03/04/2026` → `2026-03-04` = March 4. The test
+  `test_slash_dates_are_month_first` asserts that. "Month first" and "4 March" were the same date; no contradiction. Only the wording
+  was ambiguous ("4 March" reads day-first), so the note and the code comment now say "March 4, 2026, not 3 April". Behavior unchanged.
+- MCP server: added read tools `list_inventory` and `list_invoices` (D31); the agent could not answer "overdue invoices" or
+  "low stock" with the five original tools.
+- Agent (`src/harbor_mcp/agent/`), evals (`src/harbor_mcp/evals/`, `evals/golden_set.json`), `harbor-agent` and `harbor-evals`
+  commands, agent deps in a uv group left out of the server image (D30-D32).
+- Tests run (only what changed): `tests/test_tools.py tests/test_http.py tests/test_store.py tests/test_agent.py tests/test_evals.py` →
+  `79 passed in 17.58s`. `uv run harbor-evals --mode mock` → 29/29 cases on tool choice,
+  answer correctness and write safety. Negative controls (no-tool guesser, wrong tool, invented answer, direct write, no refusal)
+  are scored as failures; a model asking for `create_support_ticket` directly creates no ticket.
+- Live run against Claude: NOT run yet. Needs Nick's OK on the cost. CI result: [UNKNOWN] until the run on this commit.

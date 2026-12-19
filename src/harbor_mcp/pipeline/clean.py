@@ -93,8 +93,8 @@ def clean_sku(value: str, fixes: Counter[str]) -> str:
 
 # ---- dates ---------------------------------------------------------------------------------------------------------
 
-# Slash dates with the month first are read as US style (03/04/2026 = 4 March). A day above 12 in the first slot
-# (25/03/2026) is not a valid month, so it is rejected, not guessed. See docs/DECISIONS.md D25.
+# Slash dates are read month first, US style: 03/04/2026 is March 4, 2026 (2026-03-04), not 3 April. A value above 12 in
+# the first slot (25/03/2026) is not a valid month, so it is rejected, not guessed. See docs/DECISIONS.md D25.
 DATE_FORMATS = (
     "%Y-%m-%d",
     "%Y/%m/%d",

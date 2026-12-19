@@ -11,8 +11,19 @@ dependencies = [
 [project.scripts]
 harbor-mcp = "harbor_mcp.server:main"
 harbor-pipeline = "harbor_mcp.pipeline.cli:main"
+harbor-agent = "harbor_mcp.agent.cli:main"
+harbor-evals = "harbor_mcp.evals.cli:main"
+
+[tool.uv]
+# The agent and its LangGraph/LangChain dependencies are installed by default for development and CI.
+# The server image leaves them out (see the Dockerfile): the MCP server does not need them.
+default-groups = ["dev", "agent"]
 
 [dependency-groups]
+agent = [
+    "langchain-anthropic>=1.9.1",
+    "langgraph>=1.3.5",
+]
 dev = [
     "moto[dynamodb,ssm]>=5.2.7",
     "pytest",

@@ -7,7 +7,7 @@ from harbor_mcp.server import build_server
 
 pytestmark = pytest.mark.anyio
 
-READ_TOOLS = {"get_order", "list_orders", "check_inventory", "list_support_tickets"}
+READ_TOOLS = {"get_order", "list_orders", "check_inventory", "list_inventory", "list_invoices", "list_support_tickets"}
 WRITE_TOOLS = {"create_support_ticket"}
 
 
@@ -16,7 +16,7 @@ def server(store):
     return build_server(store, token=None)
 
 
-async def test_lists_four_read_tools_and_one_write_tool(server):
+async def test_lists_six_read_tools_and_one_write_tool(server):
     async with Client(server) as client:
         tools = {t.name: t for t in (await client.list_tools()).tools}
     assert set(tools) == READ_TOOLS | WRITE_TOOLS
@@ -75,3 +75,15 @@ async def test_every_tool_call_is_audit_logged(server, audit_records):
     assert records[1]["arguments"] == {"sku": "NOPE"}
     assert "No product 'NOPE'" in records[1]["error"]
     assert all(r["event"] == "tool_call" and r["duration_ms"] >= 0 and r["ts"] for r in records)
+
+
+async def test_list_inventory_and_invoices(server):
+    async with Client(server) as client:
+        low = await client.call_tool("list_inventory", {"below_reorder_only": True})
+        everything = await client.call_tool("list_inventory", {})
+        overdue = await client.call_tool("list_invoices", {"status": "overdue"})
+        bad = await client.call_tool("list_invoices", {"status": "late"})
+    assert [i["sku"] for i in low.structured_content["items"]] == ["HS-BOLT-38", "HS-FEND-L", "HS-LAMP-LED"]
+    assert everything.structured_content["count"] == 8
+    assert [i["invoice_id"] for i in overdue.structured_content["invoices"]] == ["INV-7002", "INV-7003"]
+    assert bad.is_error

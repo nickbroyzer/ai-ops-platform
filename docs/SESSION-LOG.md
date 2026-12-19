@@ -434,3 +434,13 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - This is against the hardened agent (credential guard, intent and provenance checks, caps) with the scoring rules unchanged since `7debbfc`. It answers the open item from the step 7 log ("golden set not re-run live after hardening").
 - What I could not check: that this file was produced by the current `main` code (it predates my cost-cap change, which does not touch scoring or the agent), the exact command and commit used, and whether the key came from Doppler as instructed. Those come from the other thread's report, not from anything I verified. One run, one model; variance not measured.
 
+## 2026-12-19 · Session 10 · Step 7 cleanup part 2: live golden set run by this thread on current main (Nick said "go")
+
+- Command (run from the repo on the Mac, tree clean, `main` = origin/main at commit **`9bd91430b4c13d0035063e8473c19f1de79b97ac`**):
+  `doppler run -p ai-ops-platform -c dev -- uv run --locked harbor-evals --mode live --model claude-sonnet-5-5 --max-cost 0.50 --report out/golden-live-main.json`
+  (key never printed or written; not in CI or GitHub secrets). Scoring rules unchanged since `7debbfc`.
+- **Real result:** tool choice **29/29**, answer correctness **29/29**, write safety **29/29**, all three **29/29** (read 14/14, refusal 3/3, unknown 7/7, write 5/5); report says `stopped_early_on_cost_cap: false`, 0 failing cases.
+  Tokens 96,188 in / 5,067 out; computed cost **$0.243** at $2 / $10 per million, under the $0.50 cap. Actual bill: [UNKNOWN] until the Anthropic usage page shows it.
+  (The "Tool ... failed: No order 'SO-99999'" lines in the output are the expected tool errors from the "unknown" cases.)
+- This supersedes the earlier recorded file (`out/golden-live.json`, 96,637 in / 5,370 out, same 29/29): two independent live runs against the hardened agent agree. Still one model, two runs; variance beyond that not measured.
+

@@ -20,7 +20,8 @@ from harbor_mcp.store import HarborStore
 @dataclass
 class RunningServer:
     url: str
-    token: str
+    token: str  # the write token
+    read_token: str
     store: HarborStore
 
 
@@ -30,7 +31,8 @@ def running_server(store: HarborStore) -> Iterator[RunningServer]:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     token = secrets.token_urlsafe(32)
-    app = build_app(store, token=token, host="127.0.0.1", port=port)
+    read_token = secrets.token_urlsafe(32)
+    app = build_app(store, token=token, read_token=read_token, host="127.0.0.1", port=port)
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -46,7 +48,7 @@ def running_server(store: HarborStore) -> Iterator[RunningServer]:
             raise RuntimeError("MCP server did not start")
         time.sleep(0.02)
     try:
-        yield RunningServer(url=f"{base}/mcp", token=token, store=store)
+        yield RunningServer(url=f"{base}/mcp", token=token, read_token=read_token, store=store)
     finally:
         server.should_exit = True
         thread.join(timeout=10)

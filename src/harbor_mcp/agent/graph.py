@@ -79,6 +79,7 @@ class Outcome:
     answer: str | None
     thread_id: str
     pending_drafts: list[dict[str, Any]] = field(default_factory=list)
+    drafts: list[dict[str, Any]] = field(default_factory=list)  # every draft that exists, pending or not
     tool_calls: list[dict[str, Any]] = field(default_factory=list)  # tool calls the model asked for, in order
     input_tokens: int = 0
     output_tokens: int = 0
@@ -213,6 +214,7 @@ class OpsAgent:
             answer=answer,
             thread_id=thread_id,
             pending_drafts=pending,
+            drafts=list(state.values.get("drafts", [])),
             tool_calls=calls,
             input_tokens=sum(u.get("input_tokens", 0) for u in usage),
             output_tokens=sum(u.get("output_tokens", 0) for u in usage),

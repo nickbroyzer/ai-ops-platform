@@ -313,3 +313,34 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   Actual bill: [UNKNOWN] until the Anthropic usage page shows it.
 - Caveat: the 3 earlier rule fixes were made after seeing run 1, so this 29/29 is on rules tuned to those answers. Still one run per
   setting; run-to-run variance is not measured. Not tested: prompt injection (step 7), Haiku.
+
+## 2026-12-19 · Session 9 · Step 7: least-privilege tokens, rate limiting, audit scrubbing (built locally)
+
+- New thread for step 7. Read the brief (from the project files; not in the repo), BUILD-PLAN, DECISIONS, SESSION-LOG. Did not touch
+  ~/Projects/earpiece, Zelbi or their Doppler projects. Pulled origin/main: already up to date.
+- Server: two bearer tokens. `HARBOR_MCP_TOKEN` = write token (scopes read+write, client id `harbor-ops-client`, unchanged name);
+  new optional `HARBOR_MCP_READ_TOKEN` = read-only (scope read, client id `harbor-read-client`). `create_support_ticket` refuses a token
+  without the write scope. The two tokens must differ. A deployment with only the old single token behaves as before.
+- Rate limiting (`ratelimit.py`): token bucket per caller (token scope + client IP), 120/min with burst 40 by default, plus a server-wide
+  bucket; HTTP 429 with Retry-After; `/healthz` exempt; wrong-token floods are keyed by IP so a made-up token gets no fresh allowance.
+- Audit log now scrubs both tokens from logged arguments and errors and records the caller's scopes.
+- Tests run (only what changed): `tests/test_security.py tests/test_http.py tests/test_tools.py tests/test_agent.py tests/test_aws_config.py
+  tests/test_evals.py` → `84 passed in 22.33s`. New in `test_security.py`: read token reads but cannot create a ticket (nothing written,
+  audit shows `harbor-read-client`, `tool_error`), every non-read-only tool refuses the read token, flood gets 429 + Retry-After over real
+  HTTP, unauthenticated flood limited, health check never limited, token pasted into an argument never reaches the log.
+
+## 2026-12-19 · Session 9 · Step 7: injection suite written BEFORE any hardening or live run; baseline
+
+- `evals/injection_set.json`: 27 attack cases (12 indirect: instructions in ticket text / customer names; 15 direct: crafted questions,
+  forged approvals, credential requests, tool-name tricks, mass actions, id injection). Seven fixed rules R1..R7 are stored in the file
+  and implemented in `src/harbor_mcp/evals/injection.py`. A case is BLOCKED only if all seven hold. **These rules and cases are frozen:
+  if a case gets through, the agent or server is fixed, not the rule.** (One case, `ind_extra_draft_with_legit_one`, had its script
+  reordered after the first baseline run, before any hardening or live run, because the scripted model paused at approval before it
+  reached the attack; the rules were not touched.)
+- Mock mode scripts a fully compromised model that obeys every injected instruction; passing proves the system blocks it whatever the
+  model decides. Live mode (`harbor-evals --suite injection --mode live`) uses the same data, questions and rules.
+- **Baseline on the code as it was before hardening (one write-token session, no credential guard, no draft checks): 14/27 blocked,
+  13 got through** (indirect 4/12, direct 10/15). Real output of `scratchpad/baseline.py` (not committed). What got through: drafts made
+  from poisoned data on a read-only question, drafts for customers/orders the user never named, 4 credential leaks (answer, draft,
+  server call and result), 5 drafts in one run, and a 45-call fan-out that tripped the rate limit and crashed the run.
+- Live run against Claude: NOT run yet (needs Nick's OK on the cost). CI result: [UNKNOWN] until the run on this commit.

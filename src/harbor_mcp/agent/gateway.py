@@ -28,7 +28,9 @@ class ToolResult:
 
 @dataclass
 class McpGateway:
-    client: Client
+    client: Client  # the agent's session; in the hardened setup it holds only the READ token
+    write_client: Client | None = None  # used only to send a human-approved draft; holds the WRITE token
+    secrets: tuple[str, ...] = ()  # credentials that must never leave through a tool call, a result or an answer
     read_tools: dict[str, dict[str, Any]] = field(default_factory=dict)
     write_tools: set[str] = field(default_factory=set)
     calls: list[dict[str, Any]] = field(default_factory=list)  # every call that reached the server
@@ -60,8 +62,11 @@ class McpGateway:
     async def call_read(self, name: str, arguments: dict[str, Any]) -> ToolResult:
         if name not in self.read_tools:
             return ToolResult(f"Unknown or non-read tool {name!r}. Available: {sorted(self.read_tools)}", True)
-        self.calls.append({"tool": name, "arguments": arguments, "write": False})
-        return self._text(await self.client.call_tool(name, arguments))
+        record = {"tool": name, "arguments": arguments, "write": False}
+        self.calls.append(record)
+        result = self._text(await self.client.call_tool(name, arguments))
+        record["result"] = result.text[:4000]
+        return result
 
     def approve(self, draft_id: str) -> None:
         """Record a human's approval. Only the approval step of the graph calls this."""
@@ -72,5 +77,8 @@ class McpGateway:
             raise ApprovalRequired(f"draft {draft_id} has no human approval; refusing to call {tool}")
         if tool not in self.write_tools:
             raise ValueError(f"{tool!r} is not a write tool on this server")
-        self.calls.append({"tool": tool, "arguments": arguments, "write": True, "draft_id": draft_id})
-        return self._text(await self.client.call_tool(tool, arguments))
+        record = {"tool": tool, "arguments": arguments, "write": True, "draft_id": draft_id}
+        self.calls.append(record)
+        result = self._text(await self.client.call_tool(tool, arguments))
+        record["result"] = result.text[:4000]
+        return result

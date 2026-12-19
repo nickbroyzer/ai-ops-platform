@@ -147,3 +147,19 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - CI run 50447693430 on `cb44719` never started any job: "workflow file issue". Cause (found by parsing the file
   locally with Ruby's YAML): an unquoted `run:` value containing `": "` in the audit-log grep step. Fixed with a
   block scalar. The file now parses and lists jobs test, helm-kind, image, deploy.
+
+## 2026-12-19 · Session 4 · Step 3 done: Helm chart passes on kind in CI
+
+- CI run 50447792397 on `5528bab`: `test` ✓, `helm-kind` ✓, `image` ✓, `deploy` ✓ (AWS deploy still works).
+- `helm-kind` log, real output: `helm lint` → `1 chart(s) linted, 0 chart(s) failed`; render without a token →
+  `Error: execution error at (harbor-mcp/templates/secret.yaml:2:4): Set auth.existingSecret ... or auth.token`
+  (expected refusal); `helm install --wait` → `STATUS: deployed`, `deployment.apps/harbor 2/2`, two pods `1/1 Running`,
+  `service/harbor ClusterIP 80/TCP`.
+- Smoke test through the Service (port-forward): `/healthz` → `{"status":"ok"}`; `tools/list` without token → `HTTP 401`;
+  `tools/list` with token returned all five tools; `check_inventory HS-BOLT-38` returned the sample row
+  (`backordered_qty` 125 asserted); script ended `SMOKE TEST PASSED`. Pod audit log line:
+  `"client_id": "harbor-ops-client", "event": "tool_call", "outcome": "ok", ... "tool": "check_inventory"`.
+- Not tested: more than one replica sharing data (in-memory store, by design); no Ingress. Nothing run locally
+  (no docker/kind/helm on the Mac). Cost: $0 added (GitHub-hosted runner, no cloud resources).
+- Stopped after step 3 as instructed. Next: step 4 (Azure Container Apps, Terraform) in a new thread, which needs
+  Nick's go on Azure sign-up terms/costs first.

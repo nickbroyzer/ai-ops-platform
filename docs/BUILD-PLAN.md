@@ -7,7 +7,7 @@ its tests before the next starts. Nothing that costs money without Nick's OK and
 |---|---|---|
 | 1 | Repo + MCP server running locally with tests | **Done** (2026-12-18): 24 tests pass locally |
 | 2 | Docker + AWS (Terraform, Lambda container + Function URL, DynamoDB, token in SSM) + GitHub Actions deploy with OIDC | **Done** (2026-12-19): CI run 50446573547 green (test, image, deploy); live endpoint checked from the Mac |
-| 3 | Helm chart, installed on kind in CI with a smoke test | In progress (2026-12-19) |
+| 3 | Helm chart, installed on kind in CI with a smoke test | **Done** (2026-12-19): CI run 50447792397 green (test, helm-kind, image, deploy) |
 | 4 | Azure Container Apps (Terraform) | Not started |
 | 5 | Data pipeline: load messy orders, invoices, tickets; clean; load into the store | Not started |
 | 6 | LangGraph agent over the MCP tools (actions wait for approval) + evals in CI | Not started |

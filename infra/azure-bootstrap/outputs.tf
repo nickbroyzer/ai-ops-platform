@@ -1,0 +1,9 @@
+output "tenant_id" { value = data.azurerm_client_config.current.tenant_id }
+output "subscription_id" { value = var.subscription_id }
+output "deploy_client_id" { value = azuread_application.deploy.client_id }
+output "state_resource_group" { value = azurerm_resource_group.state.name }
+output "state_storage_account" { value = azurerm_storage_account.state.name }
+output "state_container" { value = azurerm_storage_container.state.name }
+output "app_resource_group" { value = azurerm_resource_group.app.name }
+output "key_vault_name" { value = azurerm_key_vault.app.name }
+output "identity_name" { value = azurerm_user_assigned_identity.app.name }

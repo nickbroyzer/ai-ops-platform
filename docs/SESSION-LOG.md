@@ -163,3 +163,20 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   (no docker/kind/helm on the Mac). Cost: $0 added (GitHub-hosted runner, no cloud resources).
 - Stopped after step 3 as instructed. Next: step 4 (Azure Container Apps, Terraform) in a new thread, which needs
   Nick's go on Azure sign-up terms/costs first.
+
+## 2026-12-19 · Session 5 · Step 4: Azure bootstrap applied, image scan + GHCR push
+
+- New thread for step 4. Read the brief, BUILD-PLAN, DECISIONS and this log. Facts from Nick: free Azure account,
+  subscription a4d8ecb7-..., $1 budget alert exists, must stay near $0 after the 30-day credit (Consumption, scale to zero).
+- Installed Azure CLI 2.94.1 (Homebrew). Nick ran `az login`; signed in as the subscription Owner.
+- Image delivery (Nick chose option A): GitHub Container Registry, package made public by Nick after a secret scan.
+  Azure Container Registry rejected (about $5/month).
+- `infra/azure-bootstrap` applied from the Mac: `Apply complete! Resources: 19 added, 0 changed, 0 destroyed.`
+  (two resource groups, state storage account with Entra-only access, Key Vault, managed identity, resource provider
+  registrations, Entra app registration `harbor-supply-github-deploy` with a GitHub OIDC federated credential, role
+  assignments). State migrated into the new storage container (`bootstrap/`); re-plan exit code 0 (no changes).
+  No Azure Container Registry or other fixed-fee resource was created.
+- `infra/azure` (the Container App stack) written; `terraform validate` → valid. Not applied yet.
+- Added `deploy/scripts/scan-image.sh` (env, history, filesystem, every layer; gitleaks 8.30.1 with pinned checksum) as a
+  CI step before any push, and a GHCR push of the same image. Not run locally (no docker on the Mac): result [UNKNOWN]
+  until the CI run.

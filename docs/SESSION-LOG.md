@@ -115,3 +115,21 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   image … is not supported`. `aws ecr batch-get-image` shows the tag points to an OCI image index holding the
   amd64 image plus a `vnd.docker.reference.type: attestation-manifest` entry, which Lambda does not accept.
 - Workflow now builds with `--platform linux/amd64 --provenance=false --sbom=false` so the push is one manifest.
+
+## 2026-12-19 · Session 3 · Step 2 done: live on AWS
+
+- CI run 50446573547 on `8240b14`: `test` ✓ 21s, `image` ✓ 31s, `deploy` ✓ 51s. Deploy log:
+  `Apply complete! Resources: 4 added, 0 changed, 0 destroyed.` (Lambda function, Function URL, two URL
+  permissions; the rest was created in the previous run), seeding ✓, live smoke test ✓ (`get_order SO-50004`).
+- Checked from the Mac as nick-admin (token read from SSM into a shell variable, never printed):
+  - Function URL `https://c5u33zuq7ildv3mvowsmcdrizm0zmqid.lambda-url.us-east-2.on.aws/mcp`
+  - `/healthz` → `{"status":"ok"}`; POST `/mcp` without token → `401`
+  - `tools/list` → `['get_order', 'list_orders', 'check_inventory', 'list_support_tickets', 'create_support_ticket']`
+  - `check_inventory HS-LAMP-LED` → `on_hand 17, reorder_point 25, below_reorder_point true, backordered_qty 12`
+  - `create_support_ticket` twice with the same idempotency key → first `"created":true … "ticket_id":"T-9004"`,
+    second `"created":false` with the same `T-9004` (DynamoDB idempotency works live)
+  - CloudWatch `/aws/lambda/harbor-supply-mcp` audit lines, e.g. `"tool": "check_inventory", "outcome": "ok",
+    "client_id": "harbor-ops-client", "duration_ms": 9.51`
+- ECR holds 7 entries (~88 MB per image, base layers shared); lifecycle policy keeps the 5 newest.
+- Cost: [UNKNOWN] until the bill shows it; everything used is inside the Free plan and the $1 budget alert is live.
+- Step 2 is done. Next: step 3 (Helm chart on kind in CI) in a new thread.

@@ -69,7 +69,8 @@ jobs:
       - name: Smoke test in the cluster
         run: deploy/k8s/smoke-test.sh harbor harbor harbor-mcp-token
       - name: Server audit log (shows the tool calls reached the pod)
-        run: kubectl -n harbor logs deploy/harbor --tail=200 | grep '"event": "tool_call"' || true
+        run: |
+          kubectl -n harbor logs deploy/harbor --tail=200 | grep '"event": "tool_call"' || true
       - name: Cluster state on failure
         if: failure()
         run: |

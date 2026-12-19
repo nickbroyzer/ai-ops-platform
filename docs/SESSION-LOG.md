@@ -141,3 +141,9 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   `helm-kind` job in `ci-deploy.yml`; `deploy` now needs it. Decisions D17, D18.
 - No tests run locally: docker, kind, helm and kubectl are not installed on the Mac and no app code changed.
   Result is [UNKNOWN] until the CI run below.
+
+## 2026-12-19 · Session 4 · Step 3: workflow YAML fix
+
+- CI run 50447693430 on `cb44719` never started any job: "workflow file issue". Cause (found by parsing the file
+  locally with Ruby's YAML): an unquoted `run:` value containing `": "` in the audit-log grep step. Fixed with a
+  block scalar. The file now parses and lists jobs test, helm-kind, image, deploy.

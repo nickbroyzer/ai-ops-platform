@@ -107,3 +107,11 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   (Lambda sets a repo policy so it can pull the image), and the DynamoDB reads the provider uses
   (`DescribeKinesisStreamingDestination`, `DescribeContributorInsights`, `GetResourcePolicy`).
   Bootstrap plan → `0 to add, 1 to change, 0 to destroy`; applied.
+
+## 2026-12-19 · Session 3 · Lambda image format
+
+- CI run 50446310301 on `6b150dc`: `deploy` got past the permission errors (table, token, roles and log group
+  were created) and failed at `CreateFunction`: `The image manifest, config or layer media type for the source
+  image … is not supported`. `aws ecr batch-get-image` shows the tag points to an OCI image index holding the
+  amd64 image plus a `vnd.docker.reference.type: attestation-manifest` entry, which Lambda does not accept.
+- Workflow now builds with `--platform linux/amd64 --provenance=false --sbom=false` so the push is one manifest.

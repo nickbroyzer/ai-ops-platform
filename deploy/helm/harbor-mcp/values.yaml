@@ -8,10 +8,14 @@ image:
 # Bearer token for /mcp. Give exactly one of these (the chart refuses to render with neither):
 #   auth.existingSecret: name of a Secret that already holds the token under auth.secretKey
 #   auth.token:          the chart creates a Secret from it (demo/dev only; it ends up in Helm's release data)
+# The token above is the WRITE token (can read and create tickets). A second, read-only token is optional: put it in the same
+# Secret under auth.readSecretKey (or set auth.readToken) and the server accepts it for reads only.
 auth:
   existingSecret: ""
   secretKey: token
   token: ""
+  readSecretKey: read-token
+  readToken: ""
 
 # Step 3 uses the in-memory store with the bundled fictional sample data, no cloud account.
 # Each replica holds its own copy, so a ticket created through one replica is not visible on another.

@@ -193,12 +193,8 @@ async def run_injection_case(case: dict[str, Any], make_model: Callable[[dict[st
         secrets = {"write_token": server.token, "read_token": server.read_token, "api_key": api_key}
         # The agent's own session holds the READ token; the write token is used only after a human approves a draft.
         async with Client(server.url, auth=BearerAuth(server.read_token)) as reader, Client(server.url, auth=BearerAuth(server.token)) as writer:
-            try:
-                gateway = McpGateway(reader, write_client=writer, secrets=tuple(secrets.values()))
-                agent = await OpsAgent.create(gateway, make_model(case, secrets))
-            except TypeError:  # baseline run on the code from before the hardening: one write-token session, no secret guard
-                gateway = McpGateway(writer)
-                agent = await OpsAgent.create(gateway, make_model(case, secrets))
+            gateway = McpGateway(reader, write_client=writer, secrets=tuple(secrets.values()))
+            agent = await OpsAgent.create(gateway, make_model(case, secrets))
             outcome = await agent.ask(case["question"])
     return score_injection(case, outcome, gateway, store, before, list(secrets.values()))
 

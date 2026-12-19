@@ -43,6 +43,12 @@ spec:
                 secretKeyRef:
                   name: {{ include "harbor-mcp.secretName" . }}
                   key: {{ .Values.auth.secretKey }}
+            - name: HARBOR_MCP_READ_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "harbor-mcp.secretName" . }}
+                  key: {{ .Values.auth.readSecretKey }}
+                  optional: true
           readinessProbe:
             httpGet: {path: /healthz, port: http}
             periodSeconds: 5

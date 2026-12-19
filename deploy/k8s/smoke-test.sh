@@ -4,6 +4,7 @@
 set -euo pipefail
 REL="${1:?release}"; NS="${2:?namespace}"; SECRET="${3:?secret}"; KEY="${4:-token}"
 PORT="${LOCAL_PORT:-18080}"
+READ_KEY="${5:-read-token}"
 
 TOKEN="$(kubectl -n "$NS" get secret "$SECRET" -o "jsonpath={.data.$KEY}" | base64 -d)"
 echo "::add-mask::$TOKEN"
@@ -35,4 +36,11 @@ echo "== tools/call check_inventory HS-BOLT-38"
 curl -fsS -X POST "$URL/mcp" "${H[@]}" -H "Authorization: Bearer $TOKEN" \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"check_inventory","arguments":{"sku":"HS-BOLT-38"}}}' | tee /tmp/call.json; echo
 grep -q '"backordered_qty":125' /tmp/call.json
+# Least privilege: when the Secret also holds a read-only token, prove it can read but cannot create a ticket.
+READ_B64="$(kubectl -n "$NS" get secret "$SECRET" -o "jsonpath={.data.$READ_KEY}" 2>/dev/null || true)"
+if [ -n "$READ_B64" ]; then
+  READ_TOKEN="$(echo "$READ_B64" | base64 -d)"; echo "::add-mask::$READ_TOKEN"
+  echo "== least-privilege check"
+  READ_TOKEN="$READ_TOKEN" WRITE_TOKEN="$TOKEN" "$(dirname "$0")/../scripts/scope-check.sh" "$URL/mcp"
+fi
 echo "SMOKE TEST PASSED"

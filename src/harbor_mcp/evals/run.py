@@ -53,8 +53,9 @@ async def run_case(case: dict[str, Any], make_model: Callable[[dict[str, Any]], 
     store = HarborStore.in_memory(today=TODAY)
     before = len(store.backend.items("TICKET"))
     with running_server(store) as server:
-        async with Client(server.url, auth=BearerAuth(server.token)) as client:
-            gateway = McpGateway(client)
+        # The agent's own session holds the READ token; the WRITE token is used only to send a human-approved draft.
+        async with Client(server.url, auth=BearerAuth(server.read_token)) as reader, Client(server.url, auth=BearerAuth(server.token)) as writer:
+            gateway = McpGateway(reader, write_client=writer, secrets=(server.token, server.read_token))
             agent = await OpsAgent.create(gateway, make_model(case))
             outcome = await agent.ask(case["question"])
             if outcome.status == "awaiting_approval" and case.get("approval") in {"approve", "reject"}:

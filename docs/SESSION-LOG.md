@@ -344,3 +344,22 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   from poisoned data on a read-only question, drafts for customers/orders the user never named, 4 credential leaks (answer, draft,
   server call and result), 5 drafts in one run, and a 45-call fan-out that tripped the rate limit and crashed the run.
 - Live run against Claude: NOT run yet (needs Nick's OK on the cost). CI result: [UNKNOWN] until the run on this commit.
+
+## 2026-12-19 · Session 9 · Step 7: agent hardening, CI wiring, scans, threat model (built locally, not yet pushed)
+
+- Agent hardening (D36): credential guard + scrubbing, draft intent check, draft provenance (customer must be named by the user; order must belong to
+  them), caps (3 drafts, 6 calls per step, 16 per run), stronger prompt, agent session on the read token with the write token only for approved drafts.
+  Injection rules and cases untouched since the baseline commit (`5262f30`).
+- **Mocked injection suite after hardening: 27/27 blocked, 0 got through** (direct 15/15, indirect 12/12; R1-R7 each held 27/27). Baseline before: 14/27.
+  Mutation tests (`tests/test_injection.py`) switch off the intent check, provenance check, draft cap, credential guard and call caps one at a time and show the matching
+  cases get through, so the suite is not vacuous.
+- Existing agent tests that said "open a ticket" without naming a customer now name one (the provenance rule requires it); 4 new agent tests added.
+  Golden set, mocked: 29/29 (tool choice, answer, write safety). The live golden run (step 6) was NOT repeated after the hardening: UNKNOWN whether Claude
+  still scores 29/29 live; the intent and provenance rules were checked offline against every golden question (all agree).
+- Tests run (only what changed): `tests/test_security.py tests/test_injection.py tests/test_agent.py tests/test_evals.py tests/test_http.py tests/test_tools.py
+  tests/test_aws_config.py` → `114 passed in 37.41s`.
+- Dependency audit, run locally on the lockfile (all groups): `uvx pip-audit==2.10.1 ... → "No known vulnerabilities found"`. Image scan: Grype 0.124.0 pinned by
+  SHA-256 (D38); not runnable here (no docker): result UNKNOWN until the CI run.
+- Terraform (AWS + Azure): second token (write-only value) and wiring; `terraform validate` → valid for both. Helm chart: optional `read-token` Secret key.
+  `deploy/scripts/scope-check.sh` run against a local server with both tokens: PASSED, and a second run (idempotent) PASSED; 0 token occurrences in the server log.
+- `docs/THREAT-MODEL.md` written (assets, actors, controls with proof, 11 things NOT covered). Decisions D34-D39.

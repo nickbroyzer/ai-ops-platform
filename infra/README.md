@@ -40,6 +40,9 @@ curl -s -X POST "$URL" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: appli
 
 Rotate the token: bump `token_version` in `aws/variables.tf` and push.
 
+Two tokens (step 7, least privilege): `/harbor-supply/mcp-token` is the WRITE token (read + create tickets) and `/harbor-supply/mcp-read-token` is read-only.
+Rotate the read token with `read_token_version`. `deploy/scripts/scope-check.sh` proves the difference against the live URL (tokens go in `READ_TOKEN` / `WRITE_TOKEN`, never on the command line).
+
 ## Azure (step 4)
 
 | Stack | Applied by | Creates |

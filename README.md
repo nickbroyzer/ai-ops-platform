@@ -5,7 +5,7 @@ A reference AI ops platform for **Harbor Supply**, a regional distributor.
 > **Harbor Supply is fictional.** Every customer, product, order, invoice and ticket in this repo is
 > made-up sample data (`src/harbor_mcp/data/harbor_supply.json`). Customer names carry a `(FAKE)` tag.
 
-Status: **step 1 of 8 built** (MCP server running locally with tests). See [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
+Status: steps 1-4 built (MCP server, AWS, Kubernetes, Azure); step 5 (data pipeline) in progress. See [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
 
 ## MCP server (step 1)
 
@@ -40,3 +40,17 @@ uv run pytest
 ```
 
 The tests start the real server on a free local port and talk to it over HTTP with the MCP SDK client.
+
+## Data pipeline (step 5)
+
+Cleans messy Harbor Supply exports (fictional) and loads them into the same store the MCP server reads.
+
+```bash
+uv run harbor-pipeline generate --out data/raw           # messy fake files (committed in data/raw)
+uv run harbor-pipeline run --source data/raw --out out --twice
+```
+
+Prints a run report (rows in, cleaned, rejected by reason, loaded, already there) and writes `out/rejects.jsonl` (each
+rejected row with its reason) and `out/run-report.json`. `--twice` runs it again in the same process: the second run loads
+0 rows. `--target dynamodb --table <name>` loads into DynamoDB; `--export-data FILE` writes the in-memory result so
+`HARBOR_MCP_DATA=FILE uv run harbor-mcp` serves it. Design notes: D25-D28 in [docs/DECISIONS.md](docs/DECISIONS.md).

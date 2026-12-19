@@ -10,6 +10,7 @@ dependencies = [
 
 [project.scripts]
 harbor-mcp = "harbor_mcp.server:main"
+harbor-pipeline = "harbor_mcp.pipeline.cli:main"
 
 [dependency-groups]
 dev = [

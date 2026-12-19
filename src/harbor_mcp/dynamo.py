@@ -118,6 +118,32 @@ class DynamoBackend:
             return existing
         return TicketResult(ticket, created=True)
 
+    # ---- pipeline load -----------------------------------------------------
+
+    def put_new(self, kind: str, item_id: str, rec: dict[str, Any]) -> bool:
+        try:
+            self.table.put_item(
+                Item={"pk": kind, "sk": item_id, "rec": _to_dynamo(rec)},
+                ConditionExpression="attribute_not_exists(pk)",
+            )
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] == "ConditionalCheckFailedException":
+                return False
+            raise
+        return True
+
+    def raise_ticket_counter(self, highest: int) -> None:
+        try:
+            self.table.update_item(
+                Key={"pk": "COUNTER", "sk": "TICKET"},
+                UpdateExpression="SET n = :h",
+                ConditionExpression="attribute_not_exists(n) OR n < :h",
+                ExpressionAttributeValues={":h": highest},
+            )
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
+                raise
+
     # ---- seeding -----------------------------------------------------------
 
     def seed(self, data: dict[str, Any]) -> dict[str, int]:

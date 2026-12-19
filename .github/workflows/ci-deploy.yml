@@ -41,6 +41,12 @@ jobs:
       - run: uv sync --locked
       - name: Tests
         run: uv run pytest -v
+      - name: Data pipeline, real run on the in-memory store (run twice, the second run must load nothing)
+        run: |
+          uv run --locked harbor-pipeline run --source data/raw --out out --twice
+          jq -e '.totals.loaded == 0 and .totals.already_present > 0' out/run-report.json
+          echo "--- first 5 lines of rejects.jsonl ---"
+          head -n 5 out/rejects.jsonl
 
   helm-kind:
     needs: test
@@ -167,6 +173,21 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Seed fictional sample data
         run: uv run --locked python -m harbor_mcp.dynamo "$(terraform output -raw table_name)"
+      - name: Data pipeline into the live DynamoDB table (twice), then read it back through the live MCP server
+        run: |
+          TABLE="$(terraform output -raw table_name)"
+          uv run --locked harbor-pipeline run --source ../../data/raw --out /tmp/pipeline-out --target dynamodb --table "$TABLE" --twice
+          jq -e '.totals.loaded == 0 and .totals.already_present > 0' /tmp/pipeline-out/run-report.json
+          URL="$(terraform output -raw mcp_url)"
+          TOKEN="$(aws ssm get-parameter --name "$(terraform output -raw token_parameter)" --with-decryption --query Parameter.Value --output text)"
+          echo "::add-mask::$TOKEN"
+          curl -fsS --retry 3 -X POST "$URL" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+            -H 'Accept: application/json, text/event-stream' -H 'MCP-Protocol-Version: 2025-06-18' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_order","arguments":{"order_id":"SO-60001"}}}' \
+            | tee /tmp/loaded.json
+          grep -q '"total":245' /tmp/loaded.json
+          grep -q '"invoice_id":"INV-7101"' /tmp/loaded.json
+          echo "Live MCP returned the pipeline-loaded order SO-60001"
       - name: Live smoke test
         run: |
           URL="$(terraform output -raw mcp_url)"

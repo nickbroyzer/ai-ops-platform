@@ -9,7 +9,7 @@ its tests before the next starts. Nothing that costs money without Nick's OK and
 | 2 | Docker + AWS (Terraform, Lambda container + Function URL, DynamoDB, token in SSM) + GitHub Actions deploy with OIDC | **Done** (2026-12-19): CI run 50446573547 green (test, image, deploy); live endpoint checked from the Mac |
 | 3 | Helm chart, installed on kind in CI with a smoke test | **Done** (2026-12-19): CI run 50447792397 green (test, helm-kind, image, deploy) |
 | 4 | Azure Container Apps (Terraform) | **Done** (2026-12-19): CI run 50452620132 green (test, helm-kind, image, deploy, deploy-azure); live endpoint checked from the Mac |
-| 5 | Data pipeline: load messy orders, invoices, tickets; clean; load into the store | Not started |
+| 5 | Data pipeline: load messy orders, invoices, tickets; clean; load into the store | **In progress** (2026-12-19): built and tested locally; CI result below once run |
 | 6 | LangGraph agent over the MCP tools (actions wait for approval) + evals in CI | Not started |
 | 7 | Security: prompt-injection eval suite in CI, read-only vs write token scopes, rate limiting, dependency and image scans in CI, `docs/THREAT-MODEL.md` | Not started (do not build until steps 5 and 6 are done) |
 | 8 | README with architecture diagram, demo video, link from the evidence repo | Not started |
@@ -31,6 +31,17 @@ its tests before the next starts. Nothing that costs money without Nick's OK and
 - No GitHub repo, no push, no CI yet (Nick's instruction for this session)
 - No Docker image (step 2)
 - Data lives in memory; the idempotency record is lost on restart (DynamoDB in step 2 fixes this)
+
+## Step 5 scope
+
+- `harbor-pipeline generate`: messy fake source files (`data/raw/`): duplicates, missing fields, mixed date formats, bad
+  ids, totals that do not match line items, unreadable rows. Every planted defect is counted in `EXPECTED.json`.
+- `harbor-pipeline run`: extract, repair (one function per rule), schema check (pydantic), reference checks, reject with a
+  reason to `rejects.jsonl`, idempotent load, run report (rows in, cleaned, rejected by reason, loaded, already there).
+- Targets: in-memory store locally, DynamoDB table on AWS (the one the Lambda MCP server reads).
+- Tests: unit tests for each cleaning rule, report vs planted defects, a second run loads zero and changes nothing,
+  existing records never overwritten, MCP tools return the loaded data. Both store backends (memory and DynamoDB via moto).
+- CI: tests; a two-run pipeline step on the in-memory store; a two-run load into the live table, then a live MCP call.
 
 ## Step 7 scope (Security; planned, not started)
 

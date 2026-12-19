@@ -142,3 +142,35 @@ Security is a top concern for forward-deployed roles and showed up in 44 applied
 project already has an agent that can write tickets and an MCP endpoint on the public internet, so it should show
 that it can be defended. Scope is in `docs/BUILD-PLAN.md` (Step 7 scope). It is built after steps 5 and 6 because the
 injection suite targets the step 6 agent. This is a docs-only change; no code was written.
+
+## D25. Pipeline reads CSV/JSONL, one cleaning rule per function, pydantic as the schema (2026-12-19)
+Three source files with different formats on purpose, like real exports: `orders.csv` (one row per order, lines in one
+text column), `invoices.csv`, `tickets.jsonl`. Each row goes through repair (`pipeline/clean.py`, one small pure function
+per rule, each unit-tested), then a strict pydantic model (`pipeline/schema.py`, `extra="forbid"`, strict types), then
+reference checks (customer, SKU, order exist; order total equals stated total; invoice amount equals the order total).
+A row gets one reject reason: the first rule it fails. Slash dates are read month first (`03/04/2026` is 4 March); a
+value like `31/13/2026` is rejected, never guessed. A missing ticket priority defaults to `normal` (counted as a repair);
+every other missing required field is a reject. Pydantic is already installed as a dependency of the MCP SDK, so this adds
+no dependency.
+
+## D26. Idempotent load = insert-if-absent keyed by record id (2026-12-19)
+`Backend.put_new` inserts only when the id is not in the store (DynamoDB: `attribute_not_exists(pk)` conditional put;
+memory: under a lock). Same id with identical content counts as `already_present`; same id with different content is
+rejected as `conflicts_with_loaded_record` and never overwrites. So a second run, or two runs at once, cannot change or
+duplicate anything. Trade-off: a corrected resend of an existing record is rejected, not applied; an upsert/update mode
+would be a deliberate later feature. After loading tickets the DynamoDB ticket counter is raised past the highest loaded
+id, so `create_support_ticket` never reuses a loaded number.
+
+## D27. Messy data is generated with its defects planted and counted (2026-12-19)
+`harbor-pipeline generate` is deterministic (seed 7). Every planted defect is recorded with the reason the pipeline must
+give, and written to `data/raw/EXPECTED.json`. Tests compare the run report to that plan, not to the pipeline's own output,
+and fail if the committed `data/raw` drifts from the generator. All data is fictional and `data/raw/FAKE-DATA-NOTICE.txt`
+says so (CSV/JSONL cannot carry a notice inline). Reject output (`out/rejects.jsonl`, `out/run-report.json`) is derived and
+git-ignored.
+
+## D28. CI loads the same files into the live DynamoDB table (2026-12-19)
+The `test` job runs the pipeline twice on the in-memory store and fails unless the second run loads zero. The `deploy`
+job runs it twice against the live table (same deploy role, which already has Query/PutItem/UpdateItem) and then reads an
+order back through the live MCP URL. Cost: a few dozen writes on the provisioned 5/5 table, inside the free tier. Loaded
+rows stay in the demo table; they are fictional. Azure and Kubernetes keep the in-memory data (D21), so the pipeline does
+not touch them.

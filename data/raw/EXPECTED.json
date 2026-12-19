@@ -1,0 +1,61 @@
+{
+  "orders": {
+    "rows_in": 48,
+    "loaded_first_run": 24,
+    "already_present": 1,
+    "rejected_by_reason": {
+      "bad_date": 3,
+      "bad_id": 2,
+      "bad_items": 2,
+      "bad_quantity": 1,
+      "bad_status": 1,
+      "conflicting_duplicate": 1,
+      "conflicts_with_loaded_record": 1,
+      "duplicate_row": 2,
+      "missing_field": 3,
+      "schema_violation": 1,
+      "total_mismatch": 3,
+      "unknown_customer": 1,
+      "unknown_sku": 1,
+      "unreadable_row": 1
+    }
+  },
+  "invoices": {
+    "rows_in": 30,
+    "loaded_first_run": 15,
+    "already_present": 1,
+    "rejected_by_reason": {
+      "bad_amount": 2,
+      "bad_date": 1,
+      "bad_id": 1,
+      "bad_status": 1,
+      "conflicting_duplicate": 1,
+      "duplicate_row": 1,
+      "invoice_total_mismatch": 2,
+      "missing_field": 1,
+      "order_customer_mismatch": 1,
+      "schema_violation": 1,
+      "unknown_order": 2
+    }
+  },
+  "tickets": {
+    "rows_in": 34,
+    "loaded_first_run": 18,
+    "already_present": 1,
+    "rejected_by_reason": {
+      "bad_date": 1,
+      "bad_id": 1,
+      "bad_priority": 1,
+      "bad_status": 1,
+      "bad_subject": 1,
+      "conflicting_duplicate": 1,
+      "conflicts_with_loaded_record": 1,
+      "duplicate_row": 1,
+      "missing_field": 2,
+      "order_customer_mismatch": 1,
+      "unknown_customer": 1,
+      "unknown_order": 1,
+      "unreadable_row": 2
+    }
+  }
+}

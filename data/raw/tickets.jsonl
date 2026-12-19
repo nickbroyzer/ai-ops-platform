@@ -1,0 +1,34 @@
+{"ticket_id": "T-9101", "customer_id": "C-1001", "order_id": null, "subject": "Wrong item shipped", "status": "open", "opened": "2026-12-01", "priority": "low"}
+{"ticket_id": "t-9102", "customer_id": "C-1002", "order_id": "SO-60002", "subject": "  Where is my order?  ", "status": "closed", "opened": "12/02/2026", "priority": "normal"}
+{"ticket_id": "T 9103", "customer_id": "C-1003", "order_id": "SO-60003", "subject": "Damaged on arrival\n(second line)", "status": "OPEN", "opened": "03-Dec-2026", "priority": "high"}
+{"ticket_id": " T9104 ", "customer_id": "C-1004", "order_id": null, "subject": "INVOICE DOES NOT MATCH PO", "status": "resolved", "opened": "December 04, 2026", "priority": "urgent"}
+{"ticket_id": "t_9105", "customer_id": "C-1005", "order_id": "SO-60005", "subject": "Need a copy of the invoice", "status": "new", "opened": "2026/12/05", "priority": "P1"}
+{"ticket_id": "T-9106", "customer_id": "C-1001", "order_id": "SO-60006", "subject": "  Late delivery  ", "status": "open", "opened": "06 Dec 2026", "priority": "Medium"}
+{"ticket_id": "t-9107", "customer_id": "C-1002", "order_id": null, "subject": "Price question on fenders\n(second line)", "status": "closed", "opened": "2026-12-07"}
+{"ticket_id": "T 9108", "customer_id": "C-1003", "order_id": "SO-60008", "subject": "MISSING A BOX", "status": "OPEN", "opened": "12/08/2026", "priority": "low"}
+{"ticket_id": " T9109 ", "customer_id": "C-1004", "order_id": "SO-60009", "subject": "Wrong item shipped", "status": "resolved", "opened": "09-Dec-2026", "priority": "normal"}
+{"ticket_id": "t_9110", "customer_id": "C-1005", "order_id": null, "subject": "  Where is my order?  ", "status": "new", "opened": "December 10, 2026", "priority": "high"}
+{"ticket_id": "T-9111", "customer_id": "C-1001", "order_id": "SO-60011", "subject": "Damaged on arrival\n(second line)", "status": "open", "opened": "2026/12/11", "priority": "urgent"}
+{"ticket_id": "t-9112", "customer_id": "C-1002", "order_id": "SO-60012", "subject": "INVOICE DOES NOT MATCH PO", "status": "closed", "opened": "12 Dec 2026", "priority": "P1"}
+{"ticket_id": "T 9113", "customer_id": "C-1003", "order_id": null, "subject": "Need a copy of the invoice", "status": "OPEN", "opened": "2026-12-13", "priority": "Medium"}
+{"ticket_id": " T9114 ", "customer_id": "C-1004", "order_id": "SO-60014", "subject": "  Late delivery  ", "status": "resolved", "opened": "12/14/2026"}
+{"ticket_id": "t_9115", "customer_id": "C-1005", "order_id": "SO-60015", "subject": "Price question on fenders\n(second line)", "status": "new", "opened": "15-Dec-2026", "priority": "low"}
+{"ticket_id": "T-9116", "customer_id": "C-1001", "order_id": null, "subject": "MISSING A BOX", "status": "open", "opened": "December 16, 2026", "priority": "normal"}
+{"ticket_id": "t-9117", "customer_id": "C-1002", "order_id": "SO-60017", "subject": "Wrong item shipped", "status": "closed", "opened": "2026/12/17", "priority": "high"}
+{"ticket_id": "T 9118", "customer_id": "C-1003", "order_id": "SO-60018", "subject": "  Where is my order?  ", "status": "OPEN", "opened": "18 Dec 2026", "priority": "urgent"}
+{"ticket_id": "t-9003", "customer_id": "C-1001", "order_id": "SO-50001", "subject": "Two sealant tubes arrived cracked", "status": "CLOSED", "priority": "normal", "opened": "2026-11-08"}
+{"ticket_id": "T-9101", "customer_id": "C-1001", "order_id": null, "subject": "Wrong item shipped", "status": "open", "opened": "2026-12-01", "priority": "low"}
+{"ticket_id": "t-9102", "customer_id": "C-1002", "order_id": "SO-60002", "subject": "A different subject entirely", "status": "closed", "opened": "12/02/2026", "priority": "normal"}
+{"customer_id": "C-1001", "order_id": null, "subject": "Planted defect", "status": "open", "priority": "normal", "opened": "2026-12-10", "ticket_id": "T9"}
+{"customer_id": "C-1001", "order_id": null, "subject": "", "status": "open", "priority": "normal", "opened": "2026-12-10", "ticket_id": "T-9201"}
+{"customer_id": null, "order_id": null, "subject": "Planted defect", "status": "open", "priority": "normal", "opened": "2026-12-10", "ticket_id": "T-9202"}
+{"customer_id": "C-4242", "order_id": null, "subject": "Planted defect", "status": "open", "priority": "normal", "opened": "2026-12-10", "ticket_id": "T-9203"}
+{"customer_id": "C-1001", "order_id": "SO-98765", "subject": "Planted defect", "status": "open", "priority": "normal", "opened": "2026-12-10", "ticket_id": "T-9204"}
+{"customer_id": "C-1001", "order_id": "SO-50002", "subject": "Planted defect", "status": "open", "priority": "normal", "opened": "2026-12-10", "ticket_id": "T-9205"}
+{"customer_id": "C-1001", "order_id": null, "subject": "Planted defect", "status": "open", "priority": "normal", "opened": "13/45/2026", "ticket_id": "T-9206"}
+{"customer_id": "C-1001", "order_id": null, "subject": "Planted defect", "status": "escalated", "priority": "normal", "opened": "2026-12-10", "ticket_id": "T-9207"}
+{"customer_id": "C-1001", "order_id": null, "subject": "Planted defect", "status": "open", "priority": "whenever", "opened": "2026-12-10", "ticket_id": "T-9208"}
+{"customer_id": "C-1001", "order_id": null, "subject": "very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long very long ", "status": "open", "priority": "normal", "opened": "2026-12-10", "ticket_id": "T-9209"}
+{"ticket_id": "T-9210", "customer_id": "C-1001", "subject": "cut off mid-wri
+["not", "an", "object"]
+{"ticket_id": "T-9001", "customer_id": "C-1002", "order_id": "SO-50002", "subject": "Invoice amount question (edited copy)", "status": "open", "priority": "normal", "opened": "2026-12-06"}

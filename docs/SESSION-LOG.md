@@ -235,3 +235,19 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
   ~/Downloads, ~/Desktop and Spotlight). So the brief's build list is NOT updated: Nick needs to make the same renumbering
   in the copy he keeps.
 - No code changed, nothing built, nothing spent. Step 7 is not started; step 5 is next.
+
+## 2026-12-19 · Session 7 · Step 5: data pipeline built and tested locally
+
+- Read BUILD-PLAN, DECISIONS, SESSION-LOG. **`AI-OPS-PLATFORM-BRIEF.md` is still not in the repo or on the Mac** (same as
+  session 6), so scope came from Nick's message and BUILD-PLAN. Did not read or touch ~/Projects/earpiece or Zelbi.
+- Added `src/harbor_mcp/pipeline/` (`clean.py` rules, `schema.py` pydantic models, `generate.py`, `run.py`, `cli.py`),
+  `harbor-pipeline` script, `Backend.put_new` + `raise_ticket_counter` on both backends, `data/raw/` (fake files + EXPECTED.json).
+- Real local run (in-memory store, `harbor-pipeline run --twice`): run 1: rows in 112, cleaned 60, rejected 52, loaded 57,
+  already there 3 (orders 48/25/23/24/1, invoices 30/16/14/15/1, tickets 34/19/15/18/1). Run 2: loaded 0, already there 60,
+  same 52 rejected.
+- Tests: `uv run pytest` → `176 passed` (95 cleaning-rule, 11 pipeline-run, 5 MCP-after-load, each on memory and moto DynamoDB
+  where it uses the store fixture). Mutation check: making `put_new` always insert fails the idempotency and no-overwrite tests.
+- MCP tool call on the local server started with the loaded data: `get_order SO-60001` returned total 245.0 with invoice INV-7101;
+  `list_support_tickets` for C-1002 returned loaded tickets T-9102, T-9107, T-9112, T-9117 next to seed T-9001.
+- CI changes written (`test`: two-run pipeline step; `deploy`: two-run load into live DynamoDB + live MCP `get_order SO-60001`).
+  Decisions D25-D28. CI result [UNKNOWN] until the run on this commit.

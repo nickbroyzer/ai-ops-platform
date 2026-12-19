@@ -58,6 +58,15 @@ class Backend(Protocol):
     def get(self, kind: str, item_id: str) -> dict[str, Any] | None:
         """One record, or None."""
 
+    def put_new(self, kind: str, item_id: str, rec: dict[str, Any]) -> bool:
+        """Insert a record only if that id does not exist yet. True if inserted, False if it was already there.
+
+        The data pipeline's load step uses this, so loading the same rows twice cannot overwrite or duplicate anything.
+        """
+
+    def raise_ticket_counter(self, highest: int) -> None:
+        """Make sure the next ticket created by the server gets a number above `highest`."""
+
     def create_ticket_once(self, key: str, fingerprint: str, fields: dict[str, Any]) -> TicketResult:
         """Create a ticket for this idempotency key exactly once.
 
@@ -86,6 +95,16 @@ class MemoryBackend:
     def get(self, kind: str, item_id: str) -> dict[str, Any] | None:
         rec = self._items[kind].get(item_id)
         return copy.deepcopy(rec)
+
+    def put_new(self, kind: str, item_id: str, rec: dict[str, Any]) -> bool:
+        with self._lock:
+            if item_id in self._items[kind]:
+                return False
+            self._items[kind][item_id] = copy.deepcopy(rec)
+            return True
+
+    def raise_ticket_counter(self, highest: int) -> None:
+        """Nothing to do: the next number is computed from the highest ticket id present."""
 
     def create_ticket_once(self, key: str, fingerprint: str, fields: dict[str, Any]) -> TicketResult:
         with self._lock:

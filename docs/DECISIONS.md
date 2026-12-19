@@ -85,3 +85,19 @@ The repo's OIDC `sub` is `repo:<owner>@<owner id>/<repo>@<repo id>:ref:refs/head
 The deploy role's trust matches that exact string, so a renamed, deleted or re-created repo with the same name
 cannot assume the role. If the repo is ever re-created, read the new prefix with
 `gh api repos/<owner>/<repo>/actions/oidc/customization/sub` and update `github_sub_prefix`.
+
+## D17. Helm chart: one Deployment + ClusterIP Service, token from a Secret, in-memory store (2026-12-19)
+Chart at `deploy/helm/harbor-mcp`. Runs the same image as AWS (D10) on port 8080; probes use `/healthz` (D8).
+The token is never a default: the chart fails to render unless `auth.existingSecret` (preferred; CI creates
+one with a random value) or `auth.token` is set. Store is `memory` (bundled fictional data), so no cloud
+account is needed; each replica has its own copy, so writes made through one replica are not seen by another.
+That is fine for the smoke test and is stated in `values.yaml`; a shared store would fix it. Pod runs as the
+image's non-root uid 10001 with a read-only root filesystem, all capabilities dropped, no service-account token.
+No Ingress, HPA or PVC: nothing here needs them, and each would be unverified surface.
+
+## D18. Chart tested on kind inside GitHub Actions (2026-12-19)
+Job `helm-kind`: `helm lint`, a render that must fail without a token, build the image, create a kind cluster,
+`kind load` the image (no registry, no cloud), `helm install --wait`, then `deploy/k8s/smoke-test.sh`
+(port-forward to the Service: `/healthz`, 401 without token, `tools/list`, one `tools/call`). The AWS `deploy`
+job now also needs this job to pass. Docker, kind, helm and kubectl are not installed on the Mac, so this
+chart is only exercised in CI.

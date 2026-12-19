@@ -1,0 +1,6 @@
+apiVersion: v2
+name: harbor-mcp
+description: Harbor Supply MCP server (FICTIONAL demo data), one stateless Deployment behind a ClusterIP Service
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

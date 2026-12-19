@@ -133,3 +133,11 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - ECR holds 7 entries (~88 MB per image, base layers shared); lifecycle policy keeps the 5 newest.
 - Cost: [UNKNOWN] until the bill shows it; everything used is inside the Free plan and the $1 budget alert is live.
 - Step 2 is done. Next: step 3 (Helm chart on kind in CI) in a new thread.
+
+## 2026-12-19 · Session 4 · Step 3: Helm chart + kind job (first push)
+
+- New thread for step 3. Read the brief, BUILD-PLAN, DECISIONS and this log.
+- Added `deploy/helm/harbor-mcp` (Deployment, Service, optional Secret, NOTES), `deploy/k8s/smoke-test.sh`, and a
+  `helm-kind` job in `ci-deploy.yml`; `deploy` now needs it. Decisions D17, D18.
+- No tests run locally: docker, kind, helm and kubectl are not installed on the Mac and no app code changed.
+  Result is [UNKNOWN] until the CI run below.

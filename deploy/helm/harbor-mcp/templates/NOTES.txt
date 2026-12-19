@@ -1,0 +1,5 @@
+Harbor Supply MCP server (fictional demo data) installed as {{ include "harbor-mcp.fullname" . }}.
+
+  kubectl port-forward svc/{{ include "harbor-mcp.fullname" . }} 8080:{{ .Values.service.port }}
+  curl http://127.0.0.1:8080/healthz
+  MCP endpoint: http://127.0.0.1:8080/mcp  (Authorization: Bearer <token>)

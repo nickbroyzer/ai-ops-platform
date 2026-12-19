@@ -36,6 +36,46 @@ jobs:
       - name: Tests
         run: uv run pytest -v
 
+  helm-kind:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Lint and render the chart
+        run: |
+          helm lint deploy/helm/harbor-mcp --set auth.existingSecret=x
+          helm template t deploy/helm/harbor-mcp --set auth.existingSecret=x >/dev/null
+          if helm template t deploy/helm/harbor-mcp >/dev/null 2>/tmp/err; then echo "chart rendered without a token"; exit 1; fi
+          cat /tmp/err
+      - name: Build image
+        run: docker build --platform linux/amd64 -t harbor-mcp:ci .
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version: v0.33.0
+          cluster_name: harbor
+      - name: Load image into kind
+        run: kind load docker-image harbor-mcp:ci --name harbor
+      - name: Install the chart (in-memory store, no cloud)
+        run: |
+          kubectl create namespace harbor
+          kubectl -n harbor create secret generic harbor-mcp-token --from-literal=token="$(openssl rand -hex 32)"
+          helm install harbor deploy/helm/harbor-mcp -n harbor \
+            --set image.tag=ci --set auth.existingSecret=harbor-mcp-token --wait --timeout 120s
+          kubectl -n harbor get deploy,pods,svc -o wide
+      - name: Smoke test in the cluster
+        run: deploy/k8s/smoke-test.sh harbor harbor harbor-mcp-token
+      - name: Server audit log (shows the tool calls reached the pod)
+        run: kubectl -n harbor logs deploy/harbor --tail=200 | grep '"event": "tool_call"' || true
+      - name: Cluster state on failure
+        if: failure()
+        run: |
+          kubectl -n harbor describe pods || true
+          kubectl -n harbor logs deploy/harbor --tail=100 || true
+
   image:
     needs: test
     runs-on: ubuntu-latest
@@ -82,7 +122,7 @@ jobs:
           docker push "$IMAGE"
 
   deploy:
-    needs: image
+    needs: [image, helm-kind]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15

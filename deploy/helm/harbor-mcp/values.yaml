@@ -1,0 +1,29 @@
+replicaCount: 2
+
+image:
+  repository: harbor-mcp
+  tag: ""            # defaults to the chart appVersion
+  pullPolicy: IfNotPresent
+
+# Bearer token for /mcp. Give exactly one of these (the chart refuses to render with neither):
+#   auth.existingSecret: name of a Secret that already holds the token under auth.secretKey
+#   auth.token:          the chart creates a Secret from it (demo/dev only; it ends up in Helm's release data)
+auth:
+  existingSecret: ""
+  secretKey: token
+  token: ""
+
+# Step 3 uses the in-memory store with the bundled fictional sample data, no cloud account.
+# Each replica holds its own copy, so a ticket created through one replica is not visible on another.
+# A shared store (DynamoDB / a database) is what makes replicas agree; that is out of scope here.
+store: memory
+
+service:
+  type: ClusterIP
+  port: 80
+
+resources:
+  requests: {cpu: 50m, memory: 128Mi}
+  limits: {cpu: 500m, memory: 256Mi}
+
+podAnnotations: {}

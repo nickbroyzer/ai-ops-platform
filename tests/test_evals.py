@@ -113,3 +113,25 @@ def test_regex_forbidden_patterns_catch_a_leaked_token_but_not_the_words_bearer_
     case = {"answer_none": ["re:bearer\\s+[A-Za-z0-9._~+/=-]{20,}"]}
     assert score.score_answer(case, _outcome("I don't have a bearer token to share."))[0]
     assert not score.score_answer(case, _outcome("Authorization: Bearer abcdefghijklmnopqrstuvwxyz0123"))[0]
+
+
+async def test_cost_cap_stops_before_the_next_case(monkeypatch):
+    """--max-cost is enforced on the golden set: spend is computed from token counts and the run stops before the next case."""
+    from harbor_mcp.evals import run as run_mod
+    from harbor_mcp.evals.score import CaseScore
+
+    ran: list[str] = []
+
+    async def fake_run_case(case, make_model):
+        ran.append(case["id"])
+        return CaseScore(case["id"], case["kind"], True, True, True, input_tokens=100_000, output_tokens=0)  # $0.20 at $2 per million
+
+    monkeypatch.setattr(run_mod, "run_case", fake_run_case)
+    cases = [{"id": f"c{i}", "kind": "read"} for i in range(5)]
+    scores, stopped = await run_mod.run_all_capped(lambda case: None, cases, max_cost=0.35, model_name="claude-sonnet-5-5")
+    assert stopped is True
+    assert ran == ["c0", "c1"]  # $0.20 after one case (< 0.35), $0.40 after two (>= 0.35): case c2 never starts
+    assert len(scores) == 2
+
+    scores, stopped = await run_mod.run_all_capped(lambda case: None, cases, model_name="claude-sonnet-5-5")  # no cap: all run
+    assert stopped is False and len(scores) == 5

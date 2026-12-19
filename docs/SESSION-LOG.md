@@ -422,4 +422,6 @@ policy in `infra/bootstrap/main.tf` expects `repo:nickbroyzer/ai-ops-platform:re
 - Same scan run locally on the deployed image `ghcr.io/nickbroyzer/harbor-mcp:cf7aa61...` (Grype 0.124.0): **9 findings (Medium 6, Low 2, Negligible 1), High+Critical 0, base alpine 3.25.1**; matches the CI log.
 - Not tested / limits: a Lambda cold start was not timed on Alpine vs Debian; only the scan and functional checks above. The 9 remaining findings are Medium and below (Python 3.14.11 CVEs listed as fixed in 3.15/3.16, busybox) and are not gated.
 - Part 2 (live golden-set regression on Sonnet 5.5): waiting for Nick's OK on the cost.
+- Found while preparing part 2: `--max-cost` was only enforced by the injection runner; the golden-set runner ignored it, so the $0.50 cap would have been a promise, not a limit. Added `run_all_capped`
+  (stops before the next case once computed spend reaches the cap; report records `stopped_early_on_cost_cap`; cost printed) and a test (`tests/test_evals.py`: `12 passed`). Mocked golden set after the change: 29/29.
 

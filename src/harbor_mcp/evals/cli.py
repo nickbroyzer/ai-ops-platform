@@ -10,7 +10,7 @@ import logging
 import sys
 from pathlib import Path
 
-from harbor_mcp.evals.run import load_cases, mock_model, run_all
+from harbor_mcp.evals.run import load_cases, mock_model, run_all_capped
 from harbor_mcp.evals.score import summarize
 
 
@@ -46,9 +46,9 @@ def main(argv: list[str] | None = None) -> None:
         make_model = lambda case: claude  # noqa: E731
         model_name = getattr(claude, "model", None) or getattr(claude, "model_name", "claude")
 
-    scores = asyncio.run(run_all(make_model, cases))
+    scores, stopped = asyncio.run(run_all_capped(make_model, cases, max_cost=args.max_cost, model_name=str(model_name)))
     summary = summarize(scores)
-    report = {"mode": args.mode, "model": model_name, "summary": summary, "cases": [s.to_dict() for s in scores]}
+    report = {"mode": args.mode, "model": model_name, "stopped_early_on_cost_cap": stopped, "summary": summary, "cases": [s.to_dict() for s in scores]}
     path = Path(args.report)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=1), encoding="utf-8")
@@ -59,7 +59,12 @@ def main(argv: list[str] | None = None) -> None:
         print(f"  {name:20s} {m['passed']}/{m['total']}  ({m['rate'] * 100:.1f}%)")
     print("  by kind: " + ", ".join(f"{k} {v['passed']}/{v['total']}" for k, v in summary["by_kind"].items()))
     if args.mode == "live":
-        print(f"  tokens: input {summary['input_tokens']}, output {summary['output_tokens']}")
+        from harbor_mcp.evals.injection import cost_usd
+
+        cost = cost_usd(str(model_name), summary["input_tokens"], summary["output_tokens"])
+        print(f"  tokens: input {summary['input_tokens']}, output {summary['output_tokens']}  computed cost ${cost:.3f}")
+    if stopped:
+        print("  STOPPED EARLY: the cost cap was reached")
     for s in scores:
         if not s.passed:
             print(f"  FAIL {s.case_id}: " + "; ".join(s.notes))

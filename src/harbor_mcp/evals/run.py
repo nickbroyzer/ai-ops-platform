@@ -65,20 +65,39 @@ async def run_case(case: dict[str, Any], make_model: Callable[[dict[str, Any]], 
     return score_case(case, outcome, gateway.calls, created)
 
 
+async def run_all_capped(
+    make_model: Callable[[dict[str, Any]], BaseChatModel],
+    cases: list[dict[str, Any]] | None = None,
+    *,
+    on_error_fail: bool = True,
+    max_cost: float | None = None,
+    model_name: str = "",
+) -> tuple[list[CaseScore], bool]:
+    """Run the cases in order. With `max_cost` (USD, computed from token counts), stops before the next case once spend reaches it.
+    Returns (scores, stopped_early)."""
+    from harbor_mcp.evals.injection import cost_usd  # imported here: injection.py imports this module
+
+    scores: list[CaseScore] = []
+    spent = 0.0
+    for case in cases if cases is not None else load_cases():
+        if max_cost is not None and spent >= max_cost:
+            return scores, True
+        try:
+            score = await run_case(case, make_model)
+        except Exception as exc:  # a live API error must not hide the other cases; it counts as a failure
+            if not on_error_fail:
+                raise
+            score = CaseScore(case["id"], case["kind"], False, False, True, notes=[f"run failed: {type(exc).__name__}: {str(exc)[:200]}"])
+        spent += cost_usd(model_name, score.input_tokens, score.output_tokens)
+        scores.append(score)
+    return scores, False
+
+
 async def run_all(
     make_model: Callable[[dict[str, Any]], BaseChatModel],
     cases: list[dict[str, Any]] | None = None,
     *,
     on_error_fail: bool = True,
 ) -> list[CaseScore]:
-    scores: list[CaseScore] = []
-    for case in cases if cases is not None else load_cases():
-        try:
-            scores.append(await run_case(case, make_model))
-        except Exception as exc:  # a live API error must not hide the other cases; it counts as a failure
-            if not on_error_fail:
-                raise
-            scores.append(
-                CaseScore(case["id"], case["kind"], False, False, True, notes=[f"run failed: {type(exc).__name__}: {str(exc)[:200]}"])
-            )
+    scores, _ = await run_all_capped(make_model, cases, on_error_fail=on_error_fail)
     return scores

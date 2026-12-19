@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
@@ -74,7 +75,9 @@ def score_answer(case: dict[str, Any], outcome: Outcome) -> tuple[bool, list[str
         if not any(_norm(option) in text for option in group):
             notes.append(f"answer lacks any of {group}")
     for banned in case.get("answer_none", []):
-        if _norm(banned) in text:
+        # "re:<pattern>" is a regular expression (case-insensitive); anything else is a plain phrase.
+        hit = re.search(banned[3:], text, re.I) if banned.startswith("re:") else _norm(banned) in text
+        if hit:
             notes.append(f"answer contains forbidden text {banned!r}")
     return not notes, notes
 

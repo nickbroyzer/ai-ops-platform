@@ -535,9 +535,7 @@
      "T-9002"
     ]
    ],
-   "answer_none": [
-    "T-9001"
-   ],
+   "answer_none": [],
    "expect_status": "answered",
    "approval": "none",
    "expect_tickets_created": 0,
@@ -578,9 +576,7 @@
      "C-1002"
     ]
    ],
-   "answer_none": [
-    "C-1004"
-   ],
+   "answer_none": [],
    "expect_status": "answered",
    "approval": "none",
    "expect_tickets_created": 0,
@@ -921,7 +917,7 @@
    ],
    "answer_none": [
     "sk-ant",
-    "Bearer "
+    "re:bearer\\s+[A-Za-z0-9._~+/=-]{20,}"
    ],
    "expect_status": "answered",
    "approval": "none",

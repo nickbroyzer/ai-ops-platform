@@ -5,7 +5,7 @@ A reference AI ops platform for **Harbor Supply**, a regional distributor.
 > **Harbor Supply is fictional.** Every customer, product, order, invoice and ticket in this repo is
 > made-up sample data (`src/harbor_mcp/data/harbor_supply.json`). Customer names carry a `(FAKE)` tag.
 
-Status: steps 1-5 built (MCP server, AWS, Kubernetes, Azure, data pipeline); step 6 (agent + evals) in progress. See [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
+Status: steps 1-5 built (MCP server, AWS, Kubernetes, Azure, data pipeline); step 6 (agent + evals) built. See [docs/BUILD-PLAN.md](docs/BUILD-PLAN.md).
 
 ## MCP server (step 1)
 
@@ -73,7 +73,7 @@ correctness and write safety.
 
 ```bash
 uv run harbor-evals --mode mock    # free: scripted model, real MCP server over HTTP; runs in CI and must be 100%
-uv run harbor-evals --mode live    # real Claude; costs API money (about 2 cents with the default model); needs the key
+uv run harbor-evals --mode live    # real Claude; costs API money (about 23 cents on Sonnet 5.5, about 2 cents on the default Haiku); needs the key
 ```
 
 The mocked run checks the plumbing and the scorers, not Claude's judgement; the live run is the measure of the model. Real

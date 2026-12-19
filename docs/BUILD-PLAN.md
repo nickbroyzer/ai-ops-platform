@@ -10,7 +10,7 @@ its tests before the next starts. Nothing that costs money without Nick's OK and
 | 3 | Helm chart, installed on kind in CI with a smoke test | **Done** (2026-12-19): CI run 50447792397 green (test, helm-kind, image, deploy) |
 | 4 | Azure Container Apps (Terraform) | **Done** (2026-12-19): CI run 50452620132 green (test, helm-kind, image, deploy, deploy-azure); live endpoint checked from the Mac |
 | 5 | Data pipeline: load messy orders, invoices, tickets; clean; load into the store | **Done** (2026-12-19): CI run 50455632869 green (test, helm-kind, image, deploy, deploy-azure); live DynamoDB load and live MCP read-back checked |
-| 6 | LangGraph agent over the MCP tools (actions wait for approval) + evals in CI | In progress: agent, 29-task golden set, mocked evals built and passing locally; CI and live run pending |
+| 6 | LangGraph agent over the MCP tools (actions wait for approval) + evals in CI | **Done** (2026-12-19): CI green; mocked evals 29/29 in CI; live run on Claude Sonnet 5.5: 26/29 as first scored (all 3 misses were over-strict answer rules, see session log) |
 | 7 | Security: prompt-injection eval suite in CI, read-only vs write token scopes, rate limiting, dependency and image scans in CI, `docs/THREAT-MODEL.md` | Not started (do not build until steps 5 and 6 are done) |
 | 8 | README with architecture diagram, demo video, link from the evidence repo | Not started |
 | 9 | Resume, LinkedIn and Earpiece answers, drafted from real results only | Not started |

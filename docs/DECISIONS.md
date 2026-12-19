@@ -214,3 +214,11 @@ below 100%. What the mocked run proves: the graph, gateway, server and scorers w
 tools, wrong tool, invented answer, direct write attempt) are scored as failures. What it does NOT prove: that Claude picks the
 right tools. That is the live run (`--mode live`), which costs API money and is run only with Nick's OK; its real result goes in
 `docs/SESSION-LOG.md`.
+
+## D33. Live eval model: Claude Sonnet 5.5, thinking off via `between_tools` (2026-12-19)
+Nick chose Sonnet 5.5 with a $0.50 cap for the one live run. Sonnet 5.5 rejects `thinking: {"type": "disabled"}`; the agent sends
+`{"type": "between_tools"}` for it (Haiku 5.5 still gets `disabled`). The key came from Doppler project `ai-ops-platform`, config
+`dev`, injected only into the eval process; it is not in the repo, CI or GitHub secrets. CI never calls Claude: it runs the mocked
+evals only. The first live scoring had 3 answer-rule false failures (correct answers that mentioned a forbidden id, or the words
+"bearer token"); the rules were then loosened (regex support for forbidden text) and the saved live answers re-scored offline, with no
+second API call. Both numbers are in the session log.

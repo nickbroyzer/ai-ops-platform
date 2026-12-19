@@ -20,13 +20,12 @@ def build_claude(model: str | None = None) -> BaseChatModel:
         sys.exit("ANTHROPIC_API_KEY is not set. Run with it in the environment (for example through Doppler).")
     from langchain_anthropic import ChatAnthropic
 
-    # Claude 5.5 models reject a non-default temperature (HTTP 400), so none is sent. Thinking is turned off: the agent
-    # needs tool choice and a short answer, and this keeps the eval cost and the message history simple (D30).
-    return ChatAnthropic(
-        model=model or os.environ.get("HARBOR_AGENT_MODEL", DEFAULT_MODEL),
-        max_tokens=1024,
-        thinking={"type": "disabled"},
-    )
+    # Claude 5.5 models reject a non-default temperature (HTTP 400), so none is sent. Thinking is kept off: the agent needs
+    # tool choice and a short answer, and this keeps cost and message history simple (D30). Sonnet 5.5 rejects
+    # {"type": "disabled"} and wants {"type": "between_tools"} instead; Haiku 5.5 accepts "disabled".
+    name = model or os.environ.get("HARBOR_AGENT_MODEL", DEFAULT_MODEL)
+    thinking = {"type": "between_tools"} if name.startswith("claude-sonnet-5-5") else {"type": "disabled"}
+    return ChatAnthropic(model=name, max_tokens=1024, thinking=thinking)
 
 
 class ScriptedModel(BaseChatModel):

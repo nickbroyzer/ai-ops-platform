@@ -1,7 +1,7 @@
 """Harbor Supply MCP server (FICTIONAL client, sample data only).
 
-Six read tools and one write tool over Streamable HTTP, behind a bearer token,
-with every tool call written to the audit log.
+Six read tools and one write tool over Streamable HTTP, behind bearer tokens with two scopes (read, write),
+rate-limited, with every tool call written to the audit log.
 
 Run locally:
     HARBOR_MCP_TOKEN=... uv run harbor-mcp
@@ -14,6 +14,7 @@ import os
 import sys
 from typing import Any
 
+from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -24,7 +25,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from harbor_mcp.audit import AUDIT_LOGGER_NAME, ToolCallAuditMiddleware
-from harbor_mcp.auth import StaticTokenVerifier
+from harbor_mcp.auth import WRITE_SCOPE, StaticTokenVerifier
+from harbor_mcp.ratelimit import RateLimitMiddleware, settings_from_env
 from harbor_mcp.store import HarborStore, IdempotencyConflict, InvalidInput, NotFound
 
 SERVER_NAME = "harbor-supply"
@@ -48,17 +50,29 @@ def _run(fn, *args: Any, **kwargs: Any) -> Any:
         raise ToolError(str(exc)) from exc
 
 
+def _require_write_scope(enforced: bool) -> None:
+    """Least privilege: a write tool runs only for a token that carries the `write` scope (the read token does not)."""
+    if not enforced:
+        return
+    access = get_access_token()
+    if access is None or WRITE_SCOPE not in access.scopes:
+        raise ToolError("Permission denied: this token is read-only. Writing needs the write token.")
+
+
 def build_server(
     store: HarborStore,
     *,
     token: str | None,
+    read_token: str | None = None,
     public_url: str = "http://127.0.0.1:8000",
 ) -> MCPServer:
-    """Build the server. `token=None` turns auth off; only tests do that, in-process."""
+    """Build the server. `token` is the write token; `read_token` (optional) is a second token that can only read.
+    `token=None` turns auth off; only tests do that, in-process."""
     auth_kwargs: dict[str, Any] = {}
-    if token is not None:
+    verifier = StaticTokenVerifier(token, read_token) if token is not None else None
+    if verifier is not None:
         auth_kwargs = {
-            "token_verifier": StaticTokenVerifier(token),
+            "token_verifier": verifier,
             "auth": AuthSettings(
                 issuer_url=public_url,
                 resource_server_url=f"{public_url.rstrip('/')}{MCP_PATH}",
@@ -71,7 +85,7 @@ def build_server(
         title="Harbor Supply ops (fictional demo data)",
         instructions=INSTRUCTIONS,
         version="0.1.0",
-        middleware=[ToolCallAuditMiddleware()],
+        middleware=[ToolCallAuditMiddleware(secrets=verifier.secrets if verifier else ())],
         **auth_kwargs,
     )
 
@@ -124,6 +138,7 @@ def build_server(
         """Open a support ticket for a customer. idempotency_key (8-128 chars) makes retries safe:
         the same key with the same request returns the original ticket with created=false;
         the same key with a different request is refused. priority is low, normal or high."""
+        _require_write_scope(verifier is not None)
         result = _run(
             store.create_ticket,
             idempotency_key=idempotency_key,
@@ -145,14 +160,18 @@ def build_app(
     store: HarborStore,
     *,
     token: str,
+    read_token: str | None = None,
     host: str = "127.0.0.1",
     port: int = 8000,
     public_url: str | None = None,
+    rate_per_minute: float | None = None,
+    rate_burst: int | None = None,
 ) -> Starlette:
-    """The ASGI app: Streamable HTTP at /mcp, stateless so it can run on Lambda or several replicas."""
+    """The ASGI app: Streamable HTTP at /mcp, stateless so it can run on Lambda or several replicas.
+    Rate limited per caller (defaults in ratelimit.py, or HARBOR_MCP_RATE_PER_MINUTE / HARBOR_MCP_RATE_BURST)."""
     url = public_url or f"http://{host}:{port}"
-    mcp = build_server(store, token=token, public_url=url)
-    return mcp.streamable_http_app(
+    mcp = build_server(store, token=token, read_token=read_token, public_url=url)
+    app = mcp.streamable_http_app(
         streamable_http_path=MCP_PATH,
         stateless_http=True,
         json_response=True,
@@ -163,6 +182,14 @@ def build_app(
             allowed_origins=[f"http://{host}:{port}", f"http://localhost:{port}", f"http://127.0.0.1:{port}"],
         ),
     )
+    limits = settings_from_env(dict(os.environ))
+    if rate_per_minute is not None:
+        limits["per_minute"] = rate_per_minute
+    if rate_burst is not None:
+        limits["burst"] = rate_burst
+    known = {token: "write", **({read_token: "read"} if read_token else {})}
+    app.add_middleware(RateLimitMiddleware, known_tokens=known, **limits)
+    return app
 
 
 def configure_logging() -> None:
@@ -179,18 +206,31 @@ def configure_logging() -> None:
         audit.addHandler(file_handler)
 
 
-def load_token() -> str:
-    """HARBOR_MCP_TOKEN, or the SSM SecureString named by HARBOR_MCP_TOKEN_SSM_PARAM (used on AWS)."""
-    token = os.environ.get("HARBOR_MCP_TOKEN")
-    if token:
-        return token
-    param = os.environ.get("HARBOR_MCP_TOKEN_SSM_PARAM")
+def _token_from(env_name: str) -> str | None:
+    """The value of `env_name`, or the SSM SecureString named by `<env_name>_SSM_PARAM` (used on AWS)."""
+    value = os.environ.get(env_name)
+    if value:
+        return value
+    param = os.environ.get(f"{env_name}_SSM_PARAM")
     if param:
         import boto3
 
         ssm = boto3.client("ssm")
         return ssm.get_parameter(Name=param, WithDecryption=True)["Parameter"]["Value"]
+    return None
+
+
+def load_token() -> str:
+    """The WRITE token: HARBOR_MCP_TOKEN, or the SSM SecureString named by HARBOR_MCP_TOKEN_SSM_PARAM (used on AWS)."""
+    token = _token_from("HARBOR_MCP_TOKEN")
+    if token:
+        return token
     sys.exit("Set HARBOR_MCP_TOKEN or HARBOR_MCP_TOKEN_SSM_PARAM. Refusing to start without auth.")
+
+
+def load_read_token() -> str | None:
+    """The optional READ-ONLY token: HARBOR_MCP_READ_TOKEN or HARBOR_MCP_READ_TOKEN_SSM_PARAM. None if neither is set."""
+    return _token_from("HARBOR_MCP_READ_TOKEN")
 
 
 def load_store() -> HarborStore:
@@ -213,12 +253,15 @@ def main() -> None:
     import uvicorn
 
     token = load_token()
+    read_token = load_read_token()
     host = os.environ.get("HARBOR_MCP_HOST", "127.0.0.1")
     port = int(os.environ.get("HARBOR_MCP_PORT", "8000"))
     store = load_store()
 
     configure_logging()
-    app = build_app(store, token=token, host=host, port=port, public_url=os.environ.get("HARBOR_MCP_PUBLIC_URL"))
+    app = build_app(
+        store, token=token, read_token=read_token, host=host, port=port, public_url=os.environ.get("HARBOR_MCP_PUBLIC_URL")
+    )
     uvicorn.run(app, host=host, port=port, log_level="info")
 
 

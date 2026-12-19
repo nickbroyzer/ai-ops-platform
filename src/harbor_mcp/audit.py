@@ -17,6 +17,23 @@ audit_logger = logging.getLogger(AUDIT_LOGGER_NAME)
 MAX_LOGGED_VALUE_CHARS = 500
 
 
+REDACTED = "[REDACTED]"
+
+
+def scrub(value: Any, secrets: tuple[str, ...]) -> Any:
+    """Replace any known secret (the bearer tokens) found inside a logged value."""
+    if isinstance(value, str):
+        for secret in secrets:
+            if secret and secret in value:
+                value = value.replace(secret, REDACTED)
+        return value
+    if isinstance(value, dict):
+        return {k: scrub(v, secrets) for k, v in value.items()}
+    if isinstance(value, list):
+        return [scrub(v, secrets) for v in value]
+    return value
+
+
 def _trim(value: Any) -> Any:
     if isinstance(value, str) and len(value) > MAX_LOGGED_VALUE_CHARS:
         return value[:MAX_LOGGED_VALUE_CHARS] + "...[truncated]"
@@ -41,7 +58,11 @@ def _error_text(result: HandlerResult) -> str | None:
 
 
 class ToolCallAuditMiddleware(ServerMiddleware[Any]):
-    """Logs every `tools/call` request: who, which tool, arguments, outcome and duration."""
+    """Logs every `tools/call` request: who, which tool, arguments, outcome and duration.
+    Known secrets (the bearer tokens) are scrubbed from the logged arguments and error text."""
+
+    def __init__(self, secrets: tuple[str, ...] = ()) -> None:
+        self._secrets = secrets
 
     async def __call__(self, ctx: ServerRequestContext[Any, Any], call_next: CallNext) -> HandlerResult:
         if ctx.method != "tools/call":
@@ -49,13 +70,14 @@ class ToolCallAuditMiddleware(ServerMiddleware[Any]):
 
         params = dict(ctx.params or {})
         raw_args = params.get("arguments")
-        arguments = {k: _trim(v) for k, v in raw_args.items()} if isinstance(raw_args, dict) else raw_args
+        arguments = scrub({k: _trim(v) for k, v in raw_args.items()}, self._secrets) if isinstance(raw_args, dict) else raw_args
         token = get_access_token()
         record: dict[str, Any] = {
             "event": "tool_call",
             "ts": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "request_id": None if ctx.request_id is None else str(ctx.request_id),
             "client_id": token.client_id if token else None,
+            "scopes": sorted(token.scopes) if token else None,
             "tool": params.get("name"),
             "arguments": arguments,
         }
@@ -63,11 +85,11 @@ class ToolCallAuditMiddleware(ServerMiddleware[Any]):
         try:
             result = await call_next(ctx)
         except Exception as exc:
-            record.update(outcome="protocol_error", error=_trim(f"{type(exc).__name__}: {exc}"))
+            record.update(outcome="protocol_error", error=scrub(_trim(f"{type(exc).__name__}: {exc}"), self._secrets))
             raise
         else:
             if _is_error(result):
-                record.update(outcome="tool_error", error=_error_text(result))
+                record.update(outcome="tool_error", error=scrub(_error_text(result), self._secrets))
             else:
                 record["outcome"] = "ok"
             return result

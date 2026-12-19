@@ -85,8 +85,9 @@ def _free_port() -> int:
 def live_server(store: HarborStore) -> Iterator[dict]:
     """Run the real app with uvicorn on a free local port, over real HTTP."""
     token = secrets.token_urlsafe(32)
+    read_token = secrets.token_urlsafe(32)
     port = _free_port()
-    app = build_app(store, token=token, host="127.0.0.1", port=port)
+    app = build_app(store, token=token, read_token=read_token, host="127.0.0.1", port=port)
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -101,6 +102,6 @@ def live_server(store: HarborStore) -> Iterator[dict]:
         if time.monotonic() > deadline:
             raise RuntimeError("server did not start")
         time.sleep(0.05)
-    yield {"base": base, "url": f"{base}/mcp", "token": token, "store": store}
+    yield {"base": base, "url": f"{base}/mcp", "token": token, "read_token": read_token, "store": store}
     server.should_exit = True
     thread.join(timeout=10)
